@@ -33,47 +33,34 @@ test('landing page', async ({ page }) => {
   await shot(page, 'landing');
 });
 
-// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test for BureaucracyLens
-// (description cards removed; the letter opens the same pop-up as in Stage 2; flashlight in the dark)
-test('stage 1: no description cards, letter opens the pop-up, flashlight in the dark', async ({
-  page,
-}) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test = static feature demo
+test('stage 1: static demo, every menu open, nothing interactive', async ({ page }) => {
   test.setTimeout(120_000);
   const { problems, external } = await open(page, '/stage-1/');
-  // The description cards are gone; the only card is the letter's pop-up.
-  for (const id of ['#desk-card', '#folder-card', '#items-card', '#flashlight-card', '#letter-card'])
-    expect(await page.evaluate((i) => !!document.querySelector(i), id)).toBe(false);
-  await expect(page.locator('[hint-card]')).toHaveCount(1);
-  expect(await page.evaluate(() => !!document.querySelector('#letter #doc-hint'))).toBe(true);
-
-  const flashlight = () =>
-    page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
   const visible = (id) =>
     page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
-  const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
+  const state = () =>
+    page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state);
 
-  // Starts in the evening: dark room, flashlight switched itself on.
-  expect(await flashlight()).toBe(true);
-  await shot(page, 'stage-1-dark');
-
-  // Click the letter: same pop-up as in Stage 2 (language choice first).
-  expect(await visible('#doc-hint')).toBe(false);
-  await click('#letter');
+  // Menus are open from the start.
   expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('summary');
   expect(
-    await page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state),
-  ).toBe('offer');
-  await page.waitForTimeout(300);
-  await shot(page, 'stage-1-popup');
-  await click('#doc-close');
+    await page.evaluate(() => document.querySelector('#letter-sheet').getAttribute('german-letter').highlighted),
+  ).toBe(true);
+  expect(await visible('#light-prompt')).toBe(true);
+  expect(await visible('#toast')).toBe(true);
+  expect(await visible('#letter-note')).toBe(true);
+  expect(await visible('#switch-note')).toBe(true);
+  expect(await page.evaluate(() => !!document.querySelector('[camera] #glasses-light'))).toBe(true);
 
-  // L = room light on: flashlight goes off by itself. F = manual toggle.
-  await page.keyboard.press('l');
-  expect(await flashlight()).toBe(false);
-  await page.waitForTimeout(300);
-  await shot(page, 'stage-1-light');
-  await page.keyboard.press('f');
-  expect(await flashlight()).toBe(true);
+  // Nothing is interactive: no cursor / raycaster, clicks change nothing, the toast stays.
+  expect(await page.evaluate(() => !!document.querySelector('[raycaster]'))).toBe(false);
+  await page.evaluate(() => document.querySelector('#letter').emit('click'));
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('summary');
+  await page.waitForTimeout(500);
+  await shot(page, 'stage-1-demo');
 
   expect(problems).toEqual([]);
   expect(external).toEqual([]);
@@ -83,7 +70,7 @@ test('stage 1: no description cards, letter opens the pop-up, flashlight in the 
 // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the BureaucracyLens flow
 // (replaces the kettle / plant / recipe test, those objects were removed from Stage 2)
 test('stage 2: German letter -> offer -> analyse -> summary + calendar / translation', async ({ page }) => {
-  test.setTimeout(180_000); // software WebGL + 5 screenshots is slow
+  test.setTimeout(480_000); // software WebGL + 5 screenshots is slow
   const { problems, external } = await open(page, '/stage-2/?debug=1');
   const visible = (id) =>
     page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);

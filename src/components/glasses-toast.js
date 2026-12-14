@@ -18,7 +18,10 @@ AFRAME.registerComponent('glasses-toast', {
   schema: {
     width: { default: 0.5 },
     height: { default: 0.12 },
-    duration: { default: 5000 },
+    duration: { default: 5000 }, // 0 = stays until hide() is called
+    // Demo (Stage 1): show this notification from the start. Empty = hidden until show().
+    title: { default: '' },
+    text: { default: '' }, // "\n" = new line
     accent: { type: 'color', default: '#5fd38d' },
   },
 
@@ -29,6 +32,7 @@ AFRAME.registerComponent('glasses-toast', {
     this.el.setObject3D('mesh', this.panel.mesh);
     this.visibleNow = false;
     this.el.setAttribute('visible', false);
+    if (this.data.title) this.show(this.data.title, this.data.text.replace(/\\n/g, '\n'));
   },
 
   show(title, text, icon = { month: 'OCT', day: '12' }) {
@@ -40,7 +44,7 @@ AFRAME.registerComponent('glasses-toast', {
     this.el.setAttribute('visible', true);
     this.el.emit('toast-show');
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.hide(), this.data.duration);
+    if (this.data.duration > 0) this.timer = setTimeout(() => this.hide(), this.data.duration);
   },
 
   hide() {

@@ -245,3 +245,31 @@ sees when they select the document. This replaces the cards listed in section 5.
 - `src/stage-1.js` imports `hint-button`, `hover-highlight`, `doc-assistant`, `glasses-toast`.
 - `tests/smoke.spec.js`: the Stage 1 test now checks that the five cards are gone, that clicking
   the letter opens the pop-up, and the flashlight. New screenshot `stage-1-popup.png`.
+
+## 8. Iteration 5 (2026-12-14): Stage 1 as a static feature demo
+
+Requested by the group: in Stage 1 every object should show a small note on what it does, with
+its menu already open. Nothing has to work: Stage 1 is a pure demonstration of the features
+(proof of concept). Stage 2 was not changed.
+
+- **`stage-1/index.html`** rewritten as a still scene, with no cursor/raycaster, `meta-touch-controls`
+  hands instead of `laser-controls`, no `room-lights` and no keyboard toggles:
+  - the room is dim (fixed lights), and the glasses' light (`#glasses-light`, the same spot light
+    as in Stage 2) is always on;
+  - the **letter** shows the Stage 2 pop-up, already open on the Summary with the calendar
+    question, and the highlights on the paper. Note `#letter-note`: "Select it: the glasses
+    translate it and show a summary with the deadline.";
+  - the **calendar notification** "Done! It's in your calendar." is always visible;
+  - the **light switch** is shown off, with the glasses' question "Low light detected… Yes / No"
+    open above it. Note `#switch-note`: "Off: the room gets dark and the glasses offer their own light."
+  - The buttons are visible but do nothing.
+- **Components**: new options that are off by default, so Stage 2 behaves exactly as before:
+  - `doc-assistant`: `demo: <state>` opens the pop-up in that state and does not react to clicks;
+  - `glasses-toast`: `title` / `text` show a notification at start, and `duration: 0` keeps it visible;
+  - `light-switch`: `off: true` draws the switch in the off position.
+- `src/stage-1.js`: imports `hint-button`, `german-letter`, `doc-assistant`, `glasses-toast` and
+  `light-switch`; it no longer imports `room-lights`, `glasses-flashlight` or `hover-highlight`.
+- `tests/smoke.spec.js`: the Stage 1 test checks that every menu is open, that there is no raycaster,
+  and that a click on the letter changes nothing. New screenshot `stage-1-demo.png`, which replaces
+  `stage-1-dark/light/popup.png`. The Stage 2 letter test got a longer timeout (slow software
+  rendering); its steps are unchanged. All 6 tests pass.

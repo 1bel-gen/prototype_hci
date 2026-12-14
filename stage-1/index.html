@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
-    <title>Stage 1 · BureaucracyLens items</title>
+    <title>Stage 1 · BureaucracyLens features (demo)</title>
     <script type="module" src="/src/stage-1.js"></script>
   </head>
   <!-- data-debug="on": grid, axes and position labels are visible. Use ?debug=0 to hide them. -->
@@ -13,53 +13,43 @@
       UNITS: 1 unit = 1 metre. Y points UP. The user starts at 0 0 0 and looks towards -Z.
       Position is "x y z", rotation is in degrees, scale 1 = normal size.
       Everything you need for the exercises is in THIS file. Reload happens on save.
+
+      STAGE 1 IS A STATIC DEMO: every object shows its menu already open, nothing reacts to clicks
+      or keys. The working version of each feature is in Stage 2.
     -->
     <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported. -->
-    <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 rebuilt for BureaucracyLens
-         (kitchen objects replaced by the items of Stage 2, dark room + flashlight, and the same
-         clickable letter pop-up as in Stage 2).
-         Floor, wall, counter, rig, controllers and debug helpers are the tutorial's. -->
+    <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 = static feature demo
+         (every object shows its menu, already open; nothing is interactive: no cursor, no raycaster,
+         no click or key handling). Floor, wall, counter, rig and debug helpers are the tutorial's. -->
     <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported.
-         room-lights: evening, lights off (storyboard panel 1). L toggles the room light, ?dark=0 starts lit. -->
-    <!-- cursor + raycaster: mouse / controller rays hit only class="interactive" (as in Stage 2) -->
-    <a-scene
-      xr-buttons
-      background="color: #0b1020"
-      room-lights="dark: true; ambient: #ambient-light; sun: #sun-light"
-      cursor="rayOrigin: mouse"
-      raycaster="objects: .interactive"
-    >
-      <!-- Lights (room-lights dims them when it is dark) -->
-      <a-entity id="ambient-light" light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
-      <a-entity id="sun-light" light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
+         Evening, room light off (storyboard panel 1): fixed dim lights, the glasses' light is on. -->
+    <a-scene xr-buttons background="color: #0b1020">
+      <a-entity light="type: ambient; intensity: 0.12; color: #fff"></a-entity>
 
       <!-- CAMERA RIG. The rig stands on the floor (y = 0). The camera sits 1.6 m up = eye height
            on desktop. In VR the headset's real head pose takes over, so this height is ignored.
-           WASD moves the rig, dragging the mouse turns the camera.
-           glasses-flashlight: a spot light in the glasses. It turns on by itself when the room is
-           dark (F toggles it by hand) and points wherever you look. -->
+           WASD moves the rig, dragging the mouse turns the camera (looking around still works). -->
       <a-entity id="rig" position="0 0 0" wasd-controls thumbstick-move="hand: #left-hand">
-        <a-entity
-          id="head"
-          camera
-          position="0 1.6 0"
-          look-controls
-          glasses-flashlight
-        >
-          <!-- HEAD-LOCKED notification "Done! It's in your calendar." (top of the view, 5 s) -->
-          <a-entity id="toast" glasses-toast position="0 0.3 -0.75"></a-entity>
+        <a-entity id="head" camera position="0 1.6 0" look-controls>
+          <!-- FEATURE: the glasses' light. A spot light in the frame of the glasses, tilted 25 deg
+               down to the reading area (same values as glasses-flashlight in Stage 2). Always on here. -->
+          <a-entity
+            id="glasses-light"
+            position="0 0.03 0"
+            rotation="-25 0 0"
+            light="type: spot; intensity: 4; angle: 32; penumbra: 0.45; distance: 6; decay: 1.2; color: #fff4dc"
+          ></a-entity>
+          <!-- FEATURE: calendar notification. HEAD-LOCKED, top of the view, shown permanently
+               (duration: 0). In Stage 2 it appears after "Yes, add it" and hides after 5 s. -->
+          <a-entity
+            id="toast"
+            glasses-toast="duration: 0; title: Done! It’s in your calendar.; text: Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)"
+            position="0 0.3 -0.75"
+          ></a-entity>
         </a-entity>
-        <!-- Quest controllers (shown in VR): trigger = click, left stick = walk. -->
-        <a-entity
-          id="left-hand"
-          laser-controls="hand: left"
-          raycaster="objects: .interactive"
-        ></a-entity>
-        <a-entity
-          id="right-hand"
-          laser-controls="hand: right"
-          raycaster="objects: .interactive"
-        ></a-entity>
+        <!-- Quest controllers (shown in VR). Left stick = walk. No laser: nothing to select here. -->
+        <a-entity id="left-hand" meta-touch-controls="hand: left"></a-entity>
+        <a-entity id="right-hand" meta-touch-controls="hand: right"></a-entity>
       </a-entity>
 
       <!-- ROOM. hide-on-enter-ar: in passthrough AR on Quest 3 only the desk and objects stay,
@@ -84,8 +74,7 @@
       <!-- Debug helpers: floor grid (1 m), counter grid (10 cm), axes X red / Y green / Z blue. -->
       <a-entity debug-grid></a-entity>
 
-      <!-- DESK (the tutorial's counter): 2.0 m wide, 0.6 m deep, 0.9 m tall. Its centre is at
-           y = 0.45, so its top surface is at y = 0.9. -->
+      <!-- DESK (the tutorial's counter): 2.0 m wide, 0.6 m deep, 0.9 m tall. Top surface at y = 0.9. -->
       <a-box
         id="counter"
         position="0 0.45 -1.2"
@@ -95,25 +84,15 @@
         color="#b58b5a"
       ></a-box>
 
-      <!-- GERMAN LETTER: the same item as in Stage 2. Its origin is where it touches the desk (y = 0.9).
-           In the dark the paper does not light itself (german-letter darkGlow), so you need the
-           flashlight to read it. Click it: the same pop-up as in Stage 2 (doc-assistant). -->
+      <!-- GERMAN LETTER with its menu open. doc-assistant demo: summary = the pop-up is shown at once
+           on the Summary (key points, deadline, documents, calendar question) and the paper is
+           highlighted. Clicks are ignored; the buttons are only shown. -->
       <a-entity
         id="letter"
         position="0 0.9 -1.1"
         position-label="offsetY: -0.06; offsetZ: 0.3; width: 0.36"
-        hover-highlight
-        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; delay: 2500"
+        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; demo: summary"
       >
-        <!-- invisible hit box: the thing the ray can hit -->
-        <a-box
-          class="interactive"
-          width="0.26"
-          height="0.2"
-          depth="0.3"
-          position="0 0.09 0"
-          material="opacity: 0; transparent: true; depthWrite: false"
-        ></a-box>
         <!-- folder under the top edge, so the letter is tilted towards the user -->
         <a-box
           id="folder"
@@ -123,12 +102,21 @@
           position="0 0.0575 -0.115"
           color="#2b4c7e"
         ></a-box>
-        <!-- the sheet (A4, 0.21 x 0.297 m), leaning 30 deg above flat -->
+        <!-- the sheet (A4, 0.21 x 0.297 m), leaning 30 deg above flat. glow 0.03: real paper,
+             readable only because the glasses' light shines on it. -->
         <a-entity
           id="letter-sheet"
-          german-letter
+          german-letter="glow: 0.03"
           position="0 0.079 0"
           rotation="-60 0 0"
+        ></a-entity>
+
+        <!-- NOTE (object-anchored, left of the letter): what this object does. -->
+        <a-entity
+          id="letter-note"
+          hint-card="title: German letter; text: Select it: the glasses translate it and show a summary with the deadline.; accent: #4da3ff; width: 0.36; height: 0.15"
+          face-camera
+          position="-0.52 0.2 0"
         ></a-entity>
 
         <!-- The pop-up in the glasses. Title + buttons use hint-card / hint-button (as in the
@@ -182,6 +170,32 @@
         </a-entity>
       </a-entity>
 
+      <!-- LIGHT SWITCH on the wall (world-locked), shown switched OFF, with its menu open:
+           the question the glasses ask when the room goes dark (head-locked in Stage 2). -->
+      <a-entity id="light-switch" light-switch="off: true" position="1.15 1.25 -1.585">
+        <a-entity
+          id="light-prompt"
+          position="0 0.3 0.01"
+          hint-card="title: Low light detected; text: The room is dark. Turn on the light of the glasses?; accent: #ffb347; width: 0.46; height: 0.24"
+        >
+          <a-entity
+            id="flashlight-yes"
+            hint-button="label: Yes; event: flashlight-yes; width: 0.19; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.1 -0.075 0.01"
+          ></a-entity>
+          <a-entity
+            id="flashlight-no"
+            hint-button="label: No; event: flashlight-no; width: 0.19; height: 0.065"
+            position="0.1 -0.075 0.01"
+          ></a-entity>
+        </a-entity>
+        <!-- NOTE: what this object does -->
+        <a-entity
+          id="switch-note"
+          hint-card="title: Light switch; text: Off: the room gets dark and the glasses offer their own light.; accent: #ffb347; width: 0.4; height: 0.15"
+          position="0 -0.2 0.01"
+        ></a-entity>
+      </a-entity>
     </a-scene>
     <!-- End of AI-generated code -->
   </body>

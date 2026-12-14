@@ -38,6 +38,9 @@ AI-generated block starts with `AI-generated (Claude Code, Claude Opus 5.5, 2026
 | `stage-1/index.html`: cards removed, pop-up + pointer input added (iteration 4) | modified                                            |
 | `src/stage-1.js`: imports (iteration 4)                             | modified                                                        |
 | `tests/smoke.spec.js`: Stage 1 test (iteration 4)                   | rewritten                                                       |
+| `stage-1/index.html`: static demo scene with open menus + notes (iteration 5) | rewritten                                          |
+| `src/components/doc-assistant.js`, `glasses-toast.js`, `light-switch.js`: `demo`, `title`/`text`/`duration: 0`, `off` options (iteration 5) | modified |
+| `src/stage-1.js`, `tests/smoke.spec.js`: imports, Stage 1 test (iteration 5) | modified / rewritten                              |
 | `stage-2/index.html`: the `#letter` block (letter, folder, pop-up, buttons) | created; also removed the kettle, mug, recipe and plant  |
 | `src/stage-2.js`: component imports                                 | modified                                                        |
 | `tests/smoke.spec.js`: test "German letter → offer → …"             | created (replaces the kettle/plant/recipe test)                 |
@@ -103,6 +106,12 @@ member reviewed and can explain)._
 > Delete the description of thr¡e folder, desk all items, flashlightOn and German letter and add
 > what you show us when the user click on the document
 
+**Iteration 5:**
+
+> in stage one make every object show a little note with its functionality basically just have its
+> menu open. it shouldnt work - its puerely a demonstration of features. a proof of concept almost.
+> dont make any changes to stage 2.
+
 ### Problems the agent ran into and how they were solved
 
 | Problem                                                                                                       | Solution                                                                                                                          |
@@ -118,6 +127,7 @@ member reviewed and can explain)._
 | Iteration 3: Stage 1's flashlight turns on by itself, but here the user should be asked                       | Same component, new `mode: ask` that shows a Yes/No question instead (Stage 1 keeps `auto`)                                        |
 | Iteration 3: the paper's self-light (added so it reads well in daylight) made it glow in the dark             | `darkGlow`: the self-light drops while the room is dark                                                                             |
 | Iteration 3: first screenshot: question title collided with its tag, "Yes, light on" overflowed the button    | Tag removed, labels shortened to Yes / No                                                                                          |
+| Iteration 5: Stage 1 should show the menus without Stage 2 changing                                           | Opt-in component options (`demo`, `off`, `duration: 0`) with defaults that keep Stage 2's behaviour; all Stage 2 tests still pass |
 
 Note: in the headless test screenshots the MSDF titles look garbled. That is a rendering artefact of
 the software renderer (the unchanged event log looks the same) and does not happen in a normal browser.

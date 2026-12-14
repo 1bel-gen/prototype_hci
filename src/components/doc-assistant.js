@@ -138,6 +138,9 @@ AFRAME.registerComponent('doc-assistant', {
     letter: { type: 'selector' }, // the entity with german-letter (gets highlights + scan line)
     delay: { default: 2500 }, // ms the mocked "AI" needs
     toast: { type: 'selector' }, // head-locked glasses-toast for "Done! It's in your calendar."
+    // Demo (Stage 1): open the pop-up at once in this state (e.g. summary) and ignore clicks
+    // on the letter. Empty = normal interactive behaviour (Stage 2).
+    demo: { default: '' },
   },
 
   init() {
@@ -164,7 +167,7 @@ AFRAME.registerComponent('doc-assistant', {
     this.onTranslation = () => this.setState('translation');
     this.onCalYes = () => this.answerCalendar(true);
     this.onCalNo = () => this.answerCalendar(false);
-    this.el.addEventListener('click', this.onClick);
+    if (!this.data.demo) this.el.addEventListener('click', this.onClick);
     this.el.addEventListener('doc-lang-en', this.onLangEn);
     this.el.addEventListener('doc-lang-es', this.onLangEs);
     this.el.addEventListener('doc-view-summary', this.onSummary);
@@ -172,6 +175,10 @@ AFRAME.registerComponent('doc-assistant', {
     this.el.addEventListener('doc-cal-yes', this.onCalYes);
     this.el.addEventListener('doc-cal-no', this.onCalNo);
     this.setState('idle');
+    if (this.data.demo) {
+      this.setState(this.data.demo);
+      this.card().show();
+    }
   },
 
   // The user answered the calendar question (Yes / No buttons under the Summary).
