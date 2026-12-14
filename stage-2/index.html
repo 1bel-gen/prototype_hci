@@ -26,14 +26,45 @@
       input-mode
       cursor="rayOrigin: mouse"
       raycaster="objects: .interactive"
+      room-lights="dark: false; ambient: #ambient-light; sun: #sun-light; nightColor: #1a1f2b"
     >
-      <a-entity light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
-      <a-entity light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
+      <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): ids for room-lights (wall switch) -->
+      <a-entity id="ambient-light" light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
+      <a-entity id="sun-light" light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
+      <!-- End of AI-generated code -->
 
       <!-- CAMERA RIG (eye height 1.6 m on desktop; in VR the real head pose takes over).
            The two hands are Quest controllers: trigger = click. input-mode removes them for ?input=gaze. -->
       <a-entity id="rig" position="0 0 0" wasd-controls thumbstick-move="hand: #left-hand">
-        <a-entity id="head" camera position="0 1.6 0" look-controls>
+        <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): glasses light (ask mode) -->
+        <!-- glasses-flashlight in ASK mode: when the room goes dark, the glasses ask (#light-prompt)
+             before switching their light on (same spot light as in Stage 1). -->
+        <a-entity
+          id="head"
+          camera
+          position="0 1.6 0"
+          look-controls
+          glasses-flashlight="mode: ask; prompt: #light-prompt"
+        >
+          <!-- HEAD-LOCKED question, right of the centre so it does not hide the letter's pop-up. -->
+          <a-entity
+            id="light-prompt"
+            visible="false"
+            position="0.3 0.05 -0.75"
+            hint-card="title: Low light detected; text: The room is dark. Turn on the light of the glasses?; accent: #ffb347; width: 0.46; height: 0.24"
+          >
+            <a-entity
+              id="flashlight-yes"
+              hint-button="label: Yes; event: flashlight-yes; width: 0.19; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+              position="-0.1 -0.075 0.01"
+            ></a-entity>
+            <a-entity
+              id="flashlight-no"
+              hint-button="label: No; event: flashlight-no; width: 0.19; height: 0.065"
+              position="0.1 -0.075 0.01"
+            ></a-entity>
+          </a-entity>
+          <!-- End of AI-generated code -->
           <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): calendar notification -->
           <!-- HEAD-LOCKED notification ("Done! It's in your calendar."): at the top of the view,
                0.75 m in front of the face, so it does not cover the pop-up's buttons.
@@ -69,6 +100,16 @@
         height="3"
         color="#e8e1d5"
       ></a-plane>
+      <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): light switch -->
+      <!-- LIGHT SWITCH on the wall, right of the desk (WORLD-LOCKED). Click: room light on / off.
+           Off = the room gets dark and the glasses ask whether to turn on their light. -->
+      <a-entity
+        id="light-switch"
+        light-switch
+        hover-highlight
+        position="1.15 1.25 -1.585"
+      ></a-entity>
+      <!-- End of AI-generated code -->
       <a-box
         id="counter"
         position="0 0.45 -1.2"

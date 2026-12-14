@@ -67,6 +67,7 @@ AFRAME.registerComponent('german-letter', {
     highlighted: { default: false },
     scanning: { default: false },
     glow: { default: 0.35 }, // self-light of the paper; low = needs a lamp / the flashlight
+    darkGlow: { default: 0.02 }, // self-light while the room is dark (room-lights): paper is paper
   },
 
   init() {
@@ -81,10 +82,28 @@ AFRAME.registerComponent('german-letter', {
     this.scan.setAttribute('position', '0 0 0.002');
     this.scan.setAttribute('visible', false);
     this.el.appendChild(this.scan);
+
+    // Real paper does not glow: when the room light goes off, only a lamp makes it readable.
+    this.dark = false;
+    this.onLighting = (evt) => {
+      this.dark = evt.detail.dark;
+      this.applyGlow();
+    };
+    this.el.sceneEl.addEventListener('lighting-changed', this.onLighting);
+  },
+
+  applyGlow() {
+    this.paper.mesh.material.emissiveIntensity = this.dark
+      ? Math.min(this.data.glow, this.data.darkGlow)
+      : this.data.glow;
+  },
+
+  remove() {
+    this.el.sceneEl.removeEventListener('lighting-changed', this.onLighting);
   },
 
   update() {
-    this.paper.mesh.material.emissiveIntensity = this.data.glow;
+    this.applyGlow();
     this.draw();
     this.scan.setAttribute('visible', this.data.scanning);
   },

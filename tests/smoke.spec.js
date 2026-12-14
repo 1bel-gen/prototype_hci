@@ -33,38 +33,45 @@ test('landing page', async ({ page }) => {
   await shot(page, 'landing');
 });
 
-// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test for the BureaucracyLens items
-// (replaces the kitchen test: same three anchoring types, plus the dark room + flashlight)
-test('stage 1: item cards in all three anchors, flashlight turns on in the dark', async ({ page }) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test for BureaucracyLens
+// (description cards removed; the letter opens the same pop-up as in Stage 2; flashlight in the dark)
+test('stage 1: no description cards, letter opens the pop-up, flashlight in the dark', async ({
+  page,
+}) => {
   test.setTimeout(120_000);
   const { problems, external } = await open(page, '/stage-1/');
-  await expect(page.locator('[hint-card]')).toHaveCount(5);
-  expect(await page.evaluate(() => !!document.querySelector('[camera] #flashlight-card'))).toBe(true);
-  expect(await page.evaluate(() => !!document.querySelector('#letter #letter-card'))).toBe(true);
-  expect(await page.evaluate(() => !!document.querySelector('#folder #folder-card'))).toBe(true);
-  expect(await page.evaluate(() => !!document.querySelector('#counter #desk-card'))).toBe(true);
-  expect(
-    await page.evaluate(() => document.querySelector('#items-card').parentElement.tagName),
-  ).toBe('A-SCENE');
+  // The description cards are gone; the only card is the letter's pop-up.
+  for (const id of ['#desk-card', '#folder-card', '#items-card', '#flashlight-card', '#letter-card'])
+    expect(await page.evaluate((i) => !!document.querySelector(i), id)).toBe(false);
+  await expect(page.locator('[hint-card]')).toHaveCount(1);
+  expect(await page.evaluate(() => !!document.querySelector('#letter #doc-hint'))).toBe(true);
 
   const flashlight = () =>
     page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
-  const title = () =>
-    page.evaluate(() => document.querySelector('#flashlight-card').getAttribute('hint-card').title);
+  const visible = (id) =>
+    page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
+  const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
 
   // Starts in the evening: dark room, flashlight switched itself on.
   expect(await flashlight()).toBe(true);
-  expect(await title()).toBe('Flashlight ON');
   await shot(page, 'stage-1-dark');
 
-  // L = room light on: flashlight goes off by itself.
+  // Click the letter: same pop-up as in Stage 2 (language choice first).
+  expect(await visible('#doc-hint')).toBe(false);
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(
+    await page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state),
+  ).toBe('offer');
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-1-popup');
+  await click('#doc-close');
+
+  // L = room light on: flashlight goes off by itself. F = manual toggle.
   await page.keyboard.press('l');
   expect(await flashlight()).toBe(false);
-  expect(await title()).toBe('Flashlight OFF');
   await page.waitForTimeout(300);
   await shot(page, 'stage-1-light');
-
-  // F = manual toggle.
   await page.keyboard.press('f');
   expect(await flashlight()).toBe(true);
 
@@ -147,6 +154,57 @@ test('stage 2: German letter -> offer -> analyse -> summary + calendar / transla
   await click('#letter');
   expect(await visible('#doc-hint')).toBe(true);
   expect(await state()).toBe('translation');
+
+  expect(problems).toEqual([]);
+  expect(external).toEqual([]);
+});
+// End of AI-generated code
+
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the wall switch + glasses light
+test('stage 2: wall switch off -> dark room -> glasses ask -> light on', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { problems, external } = await open(page, '/stage-2/');
+  const visible = (id) =>
+    page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
+  const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
+  const dark = () =>
+    page.evaluate(() => document.querySelector('a-scene').getAttribute('room-lights').dark);
+  const lamp = () =>
+    page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
+  const ambient = () =>
+    page.evaluate(() => document.querySelector('#ambient-light').getAttribute('light').intensity);
+
+  // Light on: nothing special, no question, glasses light off.
+  expect(await dark()).toBe(false);
+  expect(await visible('#light-prompt')).toBe(false);
+  expect(await lamp()).toBe(false);
+
+  // Switch off: the room gets darker and the glasses ask.
+  await click('#light-switch');
+  expect(await dark()).toBe(true);
+  expect(await ambient()).toBeLessThan(0.2);
+  expect(await visible('#light-prompt')).toBe(true);
+  expect(await lamp()).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-7-dark-question');
+
+  // Yes: the glasses' light turns on, the question goes away.
+  await click('#flashlight-yes');
+  expect(await lamp()).toBe(true);
+  expect(await visible('#light-prompt')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-8-glasses-light');
+
+  // Switch on again: back to normal, glasses light off.
+  await click('#light-switch');
+  expect(await dark()).toBe(false);
+  expect(await lamp()).toBe(false);
+
+  // Off again and "No": the question goes, the light stays off.
+  await click('#light-switch');
+  await click('#flashlight-no');
+  expect(await visible('#light-prompt')).toBe(false);
+  expect(await lamp()).toBe(false);
 
   expect(problems).toEqual([]);
   expect(external).toEqual([]);

@@ -175,3 +175,73 @@ flashlight (on in the dark, off after L, on again after F). The Stage 2 test als
 calendar question (shown on the Summary, hidden after the answer and on the Translation tab) and
 the notification. Screenshots in [docs/screenshots/](screenshots/) were refreshed:
 `stage-1-dark.png`, `stage-1-light.png`, and Stage 2 steps 1–6.
+
+## 6. Iteration 3 (2026-12-14): light switch on the wall (Stage 2)
+
+Requested by the group: a light switch on the wall. When it is on, nothing changes. When it is
+off, the room gets darker and the glasses ask whether to turn on their light. If the user says
+yes, the same light as in Stage 1 turns on.
+
+### What happens
+
+| Step | User                                    | Scene / glasses                                                                                                                                            |
+| ---- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Room light is on (start)                | Normal. The switch's rocker is up and its LED is green. No question, glasses light off                                                                      |
+| 2    | Clicks the switch on the wall           | The room gets dark (ambient light 1.0 → 0.06, no sun). The paper stops glowing. Rocker down, LED red                                                        |
+| 3    | (nothing)                               | Head-locked question: **"Low light detected. The room is dark. Turn on the light of the glasses?"** with **Yes** / **No**                                   |
+| 4a   | Yes                                     | The glasses' light (spot light in the frame, tilted 25° down, same as Stage 1) turns on and lights where the user looks. The question disappears           |
+| 4b   | No                                      | The question disappears, the room stays dark. (F still turns the light on by hand)                                                                         |
+| 5    | Clicks the switch again                 | Room light back on; the glasses' light turns off by itself and an open question disappears                                                                  |
+
+The letter's pop-up, the calendar question and the notification still work in the dark: they
+are shown by the glasses, so they don't need room light.
+
+### Design decisions
+
+- **In Stage 2 the glasses ask; in Stage 1 they act on their own.** The same `glasses-flashlight`
+  component has two modes. Stage 1 (`mode: auto`) shows the storyboard's automatic light. Stage 2
+  (`mode: ask`) follows the rest of the Stage 2 flow: the agent proposes, the user decides.
+  Turning on a light can also bother other people in the room, so asking first is the safer default.
+- **The question is head-locked, right of the centre.** It is about the user's own device, not
+  about the letter, so it follows the head. It sits beside the letter's pop-up rather than in
+  front of it.
+- **The switch is a real object.** It sits on the wall (world-locked), next to the desk, at 1.25 m.
+  Its rocker and LED show the state, and its invisible hit box (0.18 × 0.22 m) is much bigger than
+  the plate, so it is easy to hit with a ray. It gets the same hover feedback as the letter.
+- **Turning the room light back on undoes everything.** The glasses' light switches off by itself;
+  nobody needs a lamp in a bright room.
+
+### Changed files
+
+| File                                   | Change                                                                                                                                                      |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/light-switch.js`       | **New.** Wall switch (plate, rocker, LED, hit box). Click flips `room-lights`; the visuals follow `lighting-changed` (also when L is pressed)               |
+| `src/components/glasses-flashlight.js` | New `mode: ask` and `prompt` properties: shows the question when it gets dark, listens for `flashlight-yes` / `flashlight-no`, and switches off when the light comes back |
+| `src/components/german-letter.js`      | New `darkGlow`: the paper's self-light drops when the room is dark (both stages)                                                                            |
+| `stage-2/index.html`                   | `room-lights` on the scene (starts with the light on), ids on the two lights, `glasses-flashlight="mode: ask"` on the camera, head-locked `#light-prompt` with Yes / No, `#light-switch` on the wall |
+| `src/stage-2.js`                       | Imports `room-lights`, `glasses-flashlight`, `light-switch`                                                                                                 |
+| `tests/smoke.spec.js`                  | New test: switch off → dark + question → Yes → light on → switch on → light off → switch off → No                                                         |
+| `docs/screenshots/`                    | New `stage-2-7-dark-question.png`, `stage-2-8-glasses-light.png`                                                                                            |
+
+## 7. Iteration 4 (2026-12-14): Stage 1 without description cards, with the letter's pop-up
+
+Requested by the group: remove the description cards from Stage 1 and show there what the user
+sees when they select the document. This replaces the cards listed in section 5.2.
+
+- **Removed** from `stage-1/index.html`: the cards of the folder (`#folder-card`), the desk
+  (`#desk-card`), the wall overview "All items" (`#items-card`), the head-locked "Flashlight ON"
+  status (`#flashlight-card`) and the German letter (`#letter-card`).
+- **Added**: the letter in Stage 1 is now clickable and opens **the same pop-up as in Stage 2**
+  (copied block `#doc-hint` with its buttons, `doc-assistant`, `hover-highlight`, invisible hit box),
+  plus the head-locked calendar notification `#toast`. The whole flow works: language choice →
+  analysis → summary with the calendar question → translation.
+- **Input** for that: the scene got `cursor="rayOrigin: mouse"` + `raycaster="objects: .interactive"`,
+  and the Quest controllers changed from `meta-touch-controls` to `laser-controls` (trigger = click),
+  the same as Stage 2.
+- **Unchanged**: dark start; the flashlight still switches on by itself (L = room light,
+  F = flashlight, `?dark=0`). Without the status card there is no on-screen hint for these keys;
+  they are documented in the README. The letter now uses the default paper glow; in the dark its
+  `darkGlow` (section 6) still makes the flashlight necessary.
+- `src/stage-1.js` imports `hint-button`, `hover-highlight`, `doc-assistant`, `glasses-toast`.
+- `tests/smoke.spec.js`: the Stage 1 test now checks that the five cards are gone, that clicking
+  the letter opens the pop-up, and the flashlight. New screenshot `stage-1-popup.png`.

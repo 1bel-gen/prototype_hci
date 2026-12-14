@@ -4,7 +4,7 @@
 
 | Tool                                        | Version / model                       | Date       | Used for                                                                                                                                     |
 | ------------------------------------------- | ------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Claude Code (agentic coding tool in VS Code) | Claude Opus 5.5 (`claude-opus-5-5`)   | 2026-12-14 | Turning the tutorial repo into the BureaucracyLens prototype: Stage 2 flow (iteration 1); renaming, Stage 1 items + flashlight, calendar step (iteration 2). Code, the German letter and translation texts, tests, documentation |
+| Claude Code (agentic coding tool in VS Code) | Claude Opus 5.5 (`claude-opus-5-5`)   | 2026-12-14 | Turning the tutorial repo into the BureaucracyLens prototype: Stage 2 flow (iteration 1); renaming, Stage 1 items + flashlight, calendar step (iteration 2); wall light switch (iteration 3); Stage 1 without description cards, with the letter's pop-up (iteration 4). Code, the German letter and translation texts, tests, documentation |
 
 The starting point is the course repository
 [HCI-TUB/hci-intro-a-frame](https://github.com/HCI-TUB/hci-intro-a-frame), written by the tutors (not by us or by AI).
@@ -30,6 +30,14 @@ AI-generated block starts with `AI-generated (Claude Code, Claude Opus 5.5, 2026
 | `stage-2/index.html`: calendar buttons, `#toast`, bigger pop-up (iteration 2) | modified                                              |
 | `tests/smoke.spec.js`: Stage 1 test (iteration 2)                   | created (replaces the kitchen test)                             |
 | `package.json`, `package-lock.json`: name (iteration 2)             | modified                                                        |
+| `src/components/light-switch.js` (iteration 3)                      | created (whole file)                                            |
+| `src/components/glasses-flashlight.js`: ask mode (iteration 3)      | modified                                                        |
+| `src/components/german-letter.js`: `darkGlow` (iteration 3)         | modified                                                        |
+| `stage-2/index.html`: switch, light question, lighting (iteration 3) | modified                                                       |
+| `tests/smoke.spec.js`: wall switch test (iteration 3)               | created                                                         |
+| `stage-1/index.html`: cards removed, pop-up + pointer input added (iteration 4) | modified                                            |
+| `src/stage-1.js`: imports (iteration 4)                             | modified                                                        |
+| `tests/smoke.spec.js`: Stage 1 test (iteration 4)                   | rewritten                                                       |
 | `stage-2/index.html`: the `#letter` block (letter, folder, pop-up, buttons) | created; also removed the kettle, mug, recipe and plant  |
 | `src/stage-2.js`: component imports                                 | modified                                                        |
 | `tests/smoke.spec.js`: test "German letter → offer → …"             | created (replaces the kettle/plant/recipe test)                 |
@@ -82,6 +90,19 @@ member reviewed and can explain)._
 > appointment in his calendar (if the document have a deadlines). And if the user said yes show a
 > notification who said it s done.
 
+> yes commit and push it
+
+**Iteration 3:**
+
+> now add an interuptor on the wall, when it s turn on nothing change and if it s turn off the room
+> become darker and a message appeare to ask to the user if he want to turn on the ligths of the
+> glasses, and if he said yes an light like you do in stage 1 appeare.
+
+**Iteration 4:**
+
+> Delete the description of thr¡e folder, desk all items, flashlightOn and German letter and add
+> what you show us when the user click on the document
+
 ### Problems the agent ran into and how they were solved
 
 | Problem                                                                                                       | Solution                                                                                                                          |
@@ -94,6 +115,9 @@ member reviewed and can explain)._
 | Iteration 2: Stage 1 is a scene without pointing/clicking, so the flashlight needs another input              | Automatic switch on low light (as in the storyboard), plus keyboard toggles L (room light) and F (flashlight)                     |
 | Iteration 2: first screenshot of Stage 1: the items overview overflowed its card, the head-locked flashlight card covered the letter's card, and the beam lit the wall instead of the desk | Shorter overview text; status card moved to the top right of the view; spot light tilted 25° down like a headlamp |
 | Iteration 2: the calendar notification was cut off and covered the pop-up's buttons                           | Text shrinks to fit; notification moved to the top of the view                                                                     |
+| Iteration 3: Stage 1's flashlight turns on by itself, but here the user should be asked                       | Same component, new `mode: ask` that shows a Yes/No question instead (Stage 1 keeps `auto`)                                        |
+| Iteration 3: the paper's self-light (added so it reads well in daylight) made it glow in the dark             | `darkGlow`: the self-light drops while the room is dark                                                                             |
+| Iteration 3: first screenshot: question title collided with its tag, "Yes, light on" overflowed the button    | Tag removed, labels shortened to Yes / No                                                                                          |
 
 Note: in the headless test screenshots the MSDF titles look garbled. That is a rendering artefact of
 the software renderer (the unchanged event log looks the same) and does not happen in a normal browser.

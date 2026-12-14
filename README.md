@@ -4,11 +4,14 @@
 in the glasses offers help, translates the letter (English or Spanish) and summarises it: deadline,
 documents to bring, consequences, and "anything sketchy?". The same points are highlighted on the paper.
 After the summary, it offers to put the appointment in your calendar and confirms with a notification.
+A light switch on the wall turns the room light off: the room gets dark, and the glasses ask
+whether to turn on their own light.
 It follows the storyboard of task 2-2-1 (panels 2, 3 and 5). The AI output is mocked.
 
-**Stage 1** describes every item (desk, letter, folder, and what appears in Stage 2) using the
-three anchoring types. It starts in a dark room, where the glasses' flashlight switches on by
-itself (storyboard panel 1). L = room light, F = flashlight, `?dark=0` = start with the light on.
+**Stage 1** has the same desk and letter, with no extra description cards. Clicking the letter
+opens the same pop-up as in Stage 2. It starts in a dark room, where the glasses' flashlight
+switches on by itself (storyboard panel 1). L = room light, F = flashlight, `?dark=0` = start
+with the light on.
 
 - What changed, and why: [docs/CHANGES.md](docs/CHANGES.md)
 - Screenshots: [docs/screenshots/](docs/screenshots/)

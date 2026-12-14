@@ -16,14 +16,18 @@
     -->
     <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported. -->
     <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 rebuilt for BureaucracyLens
-         (kitchen objects replaced by the items of Stage 2, item descriptions, dark room + flashlight).
+         (kitchen objects replaced by the items of Stage 2, dark room + flashlight, and the same
+         clickable letter pop-up as in Stage 2).
          Floor, wall, counter, rig, controllers and debug helpers are the tutorial's. -->
     <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported.
          room-lights: evening, lights off (storyboard panel 1). L toggles the room light, ?dark=0 starts lit. -->
+    <!-- cursor + raycaster: mouse / controller rays hit only class="interactive" (as in Stage 2) -->
     <a-scene
       xr-buttons
       background="color: #0b1020"
       room-lights="dark: true; ambient: #ambient-light; sun: #sun-light"
+      cursor="rayOrigin: mouse"
+      raycaster="objects: .interactive"
     >
       <!-- Lights (room-lights dims them when it is dark) -->
       <a-entity id="ambient-light" light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
@@ -40,21 +44,22 @@
           camera
           position="0 1.6 0"
           look-controls
-          glasses-flashlight="status: #flashlight-card"
+          glasses-flashlight
         >
-          <!-- HEAD-LOCKED: the glasses' own status. A child of the camera, so it follows every head
-               movement. Top right of the view, 0.85 m in front of the face, so it does not cover
-               the letter or its card in the middle. -->
-          <a-entity
-            id="flashlight-card"
-            hint-card="title: Flashlight; text: ...; tag: head-locked; accent: #ffb347; width: 0.5; height: 0.16"
-            position="0.42 0.24 -0.85"
-            position-label="offsetY: -0.11; offsetZ: 0; width: 0.4"
-          ></a-entity>
+          <!-- HEAD-LOCKED notification "Done! It's in your calendar." (top of the view, 5 s) -->
+          <a-entity id="toast" glasses-toast position="0 0.3 -0.75"></a-entity>
         </a-entity>
-        <!-- Quest controllers (shown in VR). Left stick = walk. -->
-        <a-entity id="left-hand" meta-touch-controls="hand: left"></a-entity>
-        <a-entity id="right-hand" meta-touch-controls="hand: right"></a-entity>
+        <!-- Quest controllers (shown in VR): trigger = click, left stick = walk. -->
+        <a-entity
+          id="left-hand"
+          laser-controls="hand: left"
+          raycaster="objects: .interactive"
+        ></a-entity>
+        <a-entity
+          id="right-hand"
+          laser-controls="hand: right"
+          raycaster="objects: .interactive"
+        ></a-entity>
       </a-entity>
 
       <!-- ROOM. hide-on-enter-ar: in passthrough AR on Quest 3 only the desk and objects stay,
@@ -88,23 +93,27 @@
         height="0.9"
         depth="0.6"
         color="#b58b5a"
-      >
-        <!-- OBJECT-ANCHORED to the desk (LOCAL position: 0.6 m above the desk's centre, on the right) -->
-        <a-entity
-          id="desk-card"
-          hint-card="title: Desk; text: Diego's desk in his Berlin flat. It is evening and the room light is off.; tag: object-anchored; accent: #b58b5a; width: 0.42; height: 0.17"
-          face-camera
-          position="0.72 0.6 0"
-        ></a-entity>
-      </a-box>
+      ></a-box>
 
       <!-- GERMAN LETTER: the same item as in Stage 2. Its origin is where it touches the desk (y = 0.9).
-           glow: 0.03 = the paper hardly lights itself, so you need the flashlight to read it. -->
+           In the dark the paper does not light itself (german-letter darkGlow), so you need the
+           flashlight to read it. Click it: the same pop-up as in Stage 2 (doc-assistant). -->
       <a-entity
         id="letter"
         position="0 0.9 -1.1"
         position-label="offsetY: -0.06; offsetZ: 0.3; width: 0.36"
+        hover-highlight
+        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; delay: 2500"
       >
+        <!-- invisible hit box: the thing the ray can hit -->
+        <a-box
+          class="interactive"
+          width="0.26"
+          height="0.2"
+          depth="0.3"
+          position="0 0.09 0"
+          material="opacity: 0; transparent: true; depthWrite: false"
+        ></a-box>
         <!-- folder under the top edge, so the letter is tilted towards the user -->
         <a-box
           id="folder"
@@ -113,42 +122,66 @@
           depth="0.09"
           position="0 0.0575 -0.115"
           color="#2b4c7e"
-        >
-          <!-- OBJECT-ANCHORED to the folder: beside the letter, at desk height -->
-          <a-entity
-            id="folder-card"
-            hint-card="title: Folder; text: Props the letter up so the glasses' camera sees the whole page.; tag: object-anchored; accent: #4d79c7; width: 0.36; height: 0.15"
-            face-camera
-            position="-0.36 0.06 0.17"
-          ></a-entity>
-        </a-box>
+        ></a-box>
         <!-- the sheet (A4, 0.21 x 0.297 m), leaning 30 deg above flat -->
         <a-entity
           id="letter-sheet"
-          german-letter="glow: 0.03"
+          german-letter
           position="0 0.079 0"
           rotation="-60 0 0"
         ></a-entity>
 
-        <!-- OBJECT-ANCHORED to the letter: a child of it, 0.45 m above. Move the letter and the
-             card comes along. In Stage 2 the BureaucracyLens pop-up appears at this place. -->
+        <!-- The pop-up in the glasses. Title + buttons use hint-card / hint-button (as in the
+             tutorial); the rich body (umlauts, colours) is a canvas added by doc-assistant. -->
         <a-entity
-          id="letter-card"
-          hint-card="title: German letter; text: Anmeldung: an official letter from the Buergeramt, in German. Diego cannot read it. In Stage 2 select it: the glasses translate and summarise it.; tag: object-anchored; accent: #4da3ff; width: 0.5; height: 0.21"
+          id="doc-hint"
+          visible="false"
           face-camera
-          position="0 0.45 0"
-          position-label="offsetY: -0.13; offsetZ: 0; width: 0.4"
-        ></a-entity>
+          position="0 0.6 0"
+          hint-card="title: BureaucracyLens; text: ; accent: #4da3ff; width: 0.62; height: 0.7"
+        >
+          <a-entity
+            id="doc-close"
+            hint-button="label: X; event: hint-close; width: 0.07; height: 0.07"
+            position="0.26 0.3 0.01"
+          ></a-entity>
+          <!-- step 1: choose the language -->
+          <a-entity
+            id="doc-lang-en"
+            hint-button="label: English; event: doc-lang-en; width: 0.25"
+            position="-0.14 -0.29 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-lang-es"
+            hint-button="label: Spanish; event: doc-lang-es; width: 0.25"
+            position="0.14 -0.29 0.01"
+          ></a-entity>
+          <!-- step 2: switch between the two results (same place, shown after the analysis) -->
+          <a-entity
+            id="doc-view-summary"
+            hint-button="label: Summary; event: doc-view-summary; width: 0.25"
+            position="-0.14 -0.29 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-view-translation"
+            hint-button="label: Translation; event: doc-view-translation; width: 0.25"
+            position="0.14 -0.29 0.01"
+          ></a-entity>
+          <!-- step 3 (only on the Summary, only if the letter has a deadline): the calendar question.
+               Yes = head-locked notification "Done! It's in your calendar." (#toast) -->
+          <a-entity
+            id="doc-cal-yes"
+            hint-button="label: Yes, add it; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.14 -0.205 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-cal-no"
+            hint-button="label: No, thanks; event: doc-cal-no; width: 0.25; height: 0.065"
+            position="0.14 -0.205 0.01"
+          ></a-entity>
+        </a-entity>
       </a-entity>
 
-      <!-- WORLD-LOCKED: a direct child of the scene, pinned on the wall like a poster.
-           The overview of every item, including the ones that only appear in Stage 2. -->
-      <a-entity
-        id="items-card"
-        hint-card="title: All items; text: ON THE DESK\n- Desk: Diego opens his mail\n- Letter: German Anmeldung\n- Folder: holds the letter up\nIN THE GLASSES\n- Flashlight: on when dark\nCOMING IN STAGE 2\n- Pop-up: choose language\n- Summary: deadline + papers\n- Translation: full letter\n- Calendar: add appointment?\n- Notification: Done!; tag: world-locked; accent: #5fd38d; width: 0.78; height: 0.66"
-        position="-0.78 1.62 -1.59"
-        position-label="offsetY: -0.37; offsetZ: 0; width: 0.4"
-      ></a-entity>
     </a-scene>
     <!-- End of AI-generated code -->
   </body>

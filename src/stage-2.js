@@ -9,6 +9,9 @@ import './components/hover-highlight.js';
 import './components/german-letter.js';
 import './components/doc-assistant.js';
 import './components/glasses-toast.js';
+import './components/room-lights.js';
+import './components/glasses-flashlight.js';
+import './components/light-switch.js';
 // End of AI-generated code
 import './components/position-label.js';
 import './components/event-log.js';

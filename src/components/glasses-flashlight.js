@@ -8,11 +8,19 @@
 // Concepts: a spot light as a child of the camera (it points along -Z = where you look),
 // listening to a scene event (`lighting-changed` from room-lights), updating a head-locked hint-card.
 //
+// Two modes:
+//   mode: auto (Stage 1) — dark -> the light switches on by itself.
+//   mode: ask  (Stage 2) — dark -> the glasses ASK first (head-locked `prompt` card with buttons that
+//               emit `flashlight-yes` / `flashlight-no`). Yes -> light on. Light back on -> lamp off.
+//
 // Use:  <a-entity camera look-controls glasses-flashlight="status: #flashlight-card"> … </a-entity>
+//       <a-entity camera look-controls glasses-flashlight="mode: ask; prompt: #light-prompt"> … </a-entity>
 AFRAME.registerComponent('glasses-flashlight', {
   schema: {
     status: { type: 'selector' }, // optional hint-card that shows the state
     intensity: { default: 4 },
+    mode: { default: 'auto', oneOf: ['auto', 'ask'] },
+    prompt: { type: 'selector' }, // ask mode: the hint-card asking to turn on the glasses' light
   },
 
   init() {
@@ -31,9 +39,18 @@ AFRAME.registerComponent('glasses-flashlight', {
 
     this.onLighting = (evt) => {
       this.dark = evt.detail.dark;
+      if (this.data.mode === 'ask') return this.ask();
       if (!this.manual) this.set(this.dark); // auto: on when dark, off when light
       else this.render();
     };
+    // ask mode: answers from the prompt's buttons (events bubble up from the card to the camera)
+    this.onYes = () => {
+      this.promptCard()?.hide();
+      this.set(true);
+    };
+    this.onNo = () => this.promptCard()?.hide();
+    this.el.addEventListener('flashlight-yes', this.onYes);
+    this.el.addEventListener('flashlight-no', this.onNo);
     this.onKey = (evt) => {
       if (evt.key !== 'f' && evt.key !== 'F') return;
       this.manual = true;
@@ -41,7 +58,21 @@ AFRAME.registerComponent('glasses-flashlight', {
     };
     this.el.sceneEl.addEventListener('lighting-changed', this.onLighting);
     window.addEventListener('keydown', this.onKey);
-    this.set(this.dark);
+    if (this.data.mode === 'ask') this.ask();
+    else this.set(this.dark);
+  },
+
+  promptCard() {
+    return this.data.prompt?.components['hint-card'];
+  },
+
+  // ask mode: dark and lamp off -> ask; room light back on -> lamp off, question gone.
+  ask() {
+    if (this.dark && !this.on) this.promptCard()?.show();
+    if (!this.dark) {
+      this.promptCard()?.hide();
+      this.set(false);
+    }
   },
 
   set(on) {
@@ -73,6 +104,8 @@ AFRAME.registerComponent('glasses-flashlight', {
 
   remove() {
     this.el.sceneEl.removeEventListener('lighting-changed', this.onLighting);
+    this.el.removeEventListener('flashlight-yes', this.onYes);
+    this.el.removeEventListener('flashlight-no', this.onNo);
     window.removeEventListener('keydown', this.onKey);
   },
 });
