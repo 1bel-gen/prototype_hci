@@ -8,6 +8,7 @@ import './components/hover-highlight.js';
 // (kettle-assistant, recipe-steps and toggle-hint are no longer used in this scene)
 import './components/german-letter.js';
 import './components/doc-assistant.js';
+import './components/glasses-toast.js';
 // End of AI-generated code
 import './components/position-label.js';
 import './components/event-log.js';

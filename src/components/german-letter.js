@@ -11,6 +11,7 @@
 // Use:  <a-entity german-letter="highlighted: false"></a-entity>
 // From JS: el.setAttribute('german-letter', 'highlighted', true)
 //          el.setAttribute('german-letter', 'scanning', true)   (scan line while "AI is reading")
+//          german-letter="glow: 0.03"   (paper does not light itself: needs the flashlight in the dark)
 import { canvasPlane, wrapLines } from '../utils/canvas-text.js';
 
 const A4 = { width: 0.21, height: 0.297 }; // metres
@@ -65,6 +66,7 @@ AFRAME.registerComponent('german-letter', {
   schema: {
     highlighted: { default: false },
     scanning: { default: false },
+    glow: { default: 0.35 }, // self-light of the paper; low = needs a lamp / the flashlight
   },
 
   init() {
@@ -82,6 +84,7 @@ AFRAME.registerComponent('german-letter', {
   },
 
   update() {
+    this.paper.mesh.material.emissiveIntensity = this.data.glow;
     this.draw();
     this.scan.setAttribute('visible', this.data.scanning);
   },

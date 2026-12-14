@@ -33,22 +33,49 @@ test('landing page', async ({ page }) => {
   await shot(page, 'landing');
 });
 
-test('stage 1: three hint cards, head-locked one is in the camera', async ({ page }) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test for the BureaucracyLens items
+// (replaces the kitchen test: same three anchoring types, plus the dark room + flashlight)
+test('stage 1: item cards in all three anchors, flashlight turns on in the dark', async ({ page }) => {
+  test.setTimeout(120_000);
   const { problems, external } = await open(page, '/stage-1/');
-  await expect(page.locator('[hint-card]')).toHaveCount(3);
-  expect(await page.evaluate(() => !!document.querySelector('[camera] #message-card'))).toBe(true);
-  expect(await page.evaluate(() => !!document.querySelector('#plant #plant-card'))).toBe(true);
+  await expect(page.locator('[hint-card]')).toHaveCount(5);
+  expect(await page.evaluate(() => !!document.querySelector('[camera] #flashlight-card'))).toBe(true);
+  expect(await page.evaluate(() => !!document.querySelector('#letter #letter-card'))).toBe(true);
+  expect(await page.evaluate(() => !!document.querySelector('#folder #folder-card'))).toBe(true);
+  expect(await page.evaluate(() => !!document.querySelector('#counter #desk-card'))).toBe(true);
   expect(
-    await page.evaluate(() => document.querySelector('#timer-card').parentElement.tagName),
+    await page.evaluate(() => document.querySelector('#items-card').parentElement.tagName),
   ).toBe('A-SCENE');
+
+  const flashlight = () =>
+    page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
+  const title = () =>
+    page.evaluate(() => document.querySelector('#flashlight-card').getAttribute('hint-card').title);
+
+  // Starts in the evening: dark room, flashlight switched itself on.
+  expect(await flashlight()).toBe(true);
+  expect(await title()).toBe('Flashlight ON');
+  await shot(page, 'stage-1-dark');
+
+  // L = room light on: flashlight goes off by itself.
+  await page.keyboard.press('l');
+  expect(await flashlight()).toBe(false);
+  expect(await title()).toBe('Flashlight OFF');
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-1-light');
+
+  // F = manual toggle.
+  await page.keyboard.press('f');
+  expect(await flashlight()).toBe(true);
+
   expect(problems).toEqual([]);
   expect(external).toEqual([]);
-  await shot(page, 'stage-1');
 });
+// End of AI-generated code
 
 // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the BureaucracyLens flow
 // (replaces the kettle / plant / recipe test, those objects were removed from Stage 2)
-test('stage 2: German letter -> offer -> analyse -> summary / translation', async ({ page }) => {
+test('stage 2: German letter -> offer -> analyse -> summary + calendar / translation', async ({ page }) => {
   test.setTimeout(180_000); // software WebGL + 5 screenshots is slow
   const { problems, external } = await open(page, '/stage-2/?debug=1');
   const visible = (id) =>
@@ -89,14 +116,30 @@ test('stage 2: German letter -> offer -> analyse -> summary / translation', asyn
   expect((await letter()).highlighted).toBe(true);
   expect(await interactive('#doc-lang-en')).toBe(false);
   expect(await interactive('#doc-view-translation')).toBe(true);
+  // The letter has a deadline: the Summary asks about the calendar.
+  expect(await interactive('#doc-cal-yes')).toBe(true);
+  expect(await interactive('#doc-cal-no')).toBe(true);
   await page.waitForTimeout(300);
   await shot(page, 'stage-2-4-summary');
 
-  // Switch to the full translation.
+  // Yes -> head-locked notification "Done! It's in your calendar.", question is gone.
+  expect(await visible('#toast')).toBe(false);
+  expect(await page.evaluate(() => !!document.querySelector('[camera] #toast'))).toBe(true);
+  await click('#doc-cal-yes');
+  expect(await visible('#toast')).toBe(true);
+  expect(
+    await page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].calendar),
+  ).toBe('added');
+  expect(await interactive('#doc-cal-yes')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-5-calendar');
+
+  // Switch to the full translation (no calendar buttons there).
   await click('#doc-view-translation');
   expect(await state()).toBe('translation');
+  expect(await interactive('#doc-cal-no')).toBe(false);
   await page.waitForTimeout(300);
-  await shot(page, 'stage-2-5-translation');
+  await shot(page, 'stage-2-6-translation');
 
   // Close, then re-open: the saved result comes back without a new analysis.
   await click('#doc-close');

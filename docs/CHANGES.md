@@ -1,8 +1,10 @@
 # Changes: Kitchen example → BureaucracyLens prototype
 
 This file records every change made to the tutorial repository
-([HCI-TUB/hci-intro-a-frame](https://github.com/HCI-TUB/hci-intro-a-frame)) to turn Stage 2 into
-the prototype of our core interaction. Its source is the **storyboard in task 2-2-1** (slide 3,
+([HCI-TUB/hci-intro-a-frame](https://github.com/HCI-TUB/hci-intro-a-frame)) to turn it into the
+prototype of our core interaction. Iteration 1 built the Stage 2 flow (sections 1–4). Iteration 2
+(section 5) renamed the app, rebuilt Stage 1 as an overview of the items with a flashlight for the
+dark, and added the calendar step to Stage 2. Its source is the **storyboard in task 2-2-1** (slide 3,
 _"A student receives an official letter in German"_), which builds on our persona Diego and the user journey.
 
 ## 1. What the prototype shows
@@ -18,9 +20,11 @@ He selects it with the smart glasses. A pop-up anchored to the letter translates
 | 4    | Reads                               | **Summary** tab: what the letter is, a red **deadline** box (15 Oct 2026), the documents to bring (green), the consequence (orange), and _"Anything sketchy? No"_. The same parts are **highlighted on the paper** (yellow / red / green / orange). Badge: _"Saved on glasses · 1 / 20"_ | 3 · Agent response |
 | 5    | Switches tab                        | **Translation** tab: the full letter in the chosen language, with the same colour coding                                                                                                                                                                                   | 3 · Agent response |
 | 6    | Closes (X), selects the letter again later | The saved result comes back at once, with no second analysis                                                                                                                                                                                                         | 4 · offline copy |
+| 7    | On the Summary: answers _"Add the appointment to your calendar?"_ (only shown because the letter has a deadline) | **Yes** → head-locked notification _"Done! It's in your calendar."_ (calendar icon, date, "3 days before the deadline"); the Summary now reads _"✓ In your calendar: Mon 12 Oct 2026, 09:30"_. **No** → _"Not added to your calendar."_, not asked again | 5 · Outcome (added in iteration 2) |
 
-Storyboard panels 1 (flashlight in a dark room), 4 (voice question on a noisy train) and 5 (calendar
-booking) are **not** in this prototype. The brief asks for one core interaction done well.
+Stage 1 shows storyboard panel 1 (dark room, the flashlight turns on). See section 5.
+Panel 4 (voice question on a noisy train) is **not** in this prototype. The brief asks for one core
+interaction done well.
 
 Screenshots: [docs/screenshots/](screenshots/) (made by `npm test`).
 
@@ -40,7 +44,7 @@ Screenshots: [docs/screenshots/](screenshots/) (made by `npm test`).
 | `docs/CHANGES.md`, `AI.md`, `README.md` | Documentation (this file, the AI declaration and how-to).                                                                                                                                                                             |
 
 `src/components/kettle-assistant.js`, `recipe-steps.js` and `toggle-hint.js` are still in the
-repository but no longer loaded by Stage 2. Stage 1 is unchanged.
+repository but no longer loaded by Stage 2. (Stage 1 was unchanged in iteration 1; see section 5.)
 
 ## 3. Design decisions
 
@@ -82,3 +86,92 @@ npm test             # smoke tests + screenshots in test-results/
 
 Desktop: drag to look, click the letter, then click the buttons. WASD walks closer to read the
 German paper. `?input=gaze` gives dwell selection, `?debug=1` the event log.
+Stage 1: L = room light, F = flashlight, `?dark=0` = start with the light on.
+
+## 5. Iteration 2 (2026-12-14): name, Stage 1 items + flashlight, calendar
+
+Requested by the group: rename the app, use Stage 1 to describe every item (including the ones
+used in Stage 2), add a flashlight for the dark, and add the calendar step after the Summary.
+
+### 5.1 Name
+
+| File                                | Change                                                                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                        | Page title and heading "Kitchen Assistant" → **"BureaucracyLens"**. New intro sentence, Stage 1 link renamed "Stage 1 · The items" |
+| `package.json`, `package-lock.json` | Package name `kitchen-assistant` → `bureaucracylens`, new description                                                                  |
+
+### 5.2 Stage 1: the items, described with the three anchoring types
+
+Stage 1 is still the "positioning" scene of the tutorial. It keeps the same three anchoring types,
+now applied to our items. The kitchen objects are gone.
+
+| Item / card                               | Anchoring                                | What it says                                                                                                                              |
+| ----------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| German letter (`#letter`, `#letter-card`) | object-anchored, 0.45 m above the letter | What the letter is, and that in Stage 2 selecting it starts the translation and summary                                                   |
+| Folder (`#folder`, `#folder-card`)        | object-anchored, beside the letter       | Props the letter up so the glasses' camera sees the whole page                                                                            |
+| Desk (`#counter`, `#desk-card`)           | object-anchored, right of the desk       | Diego's desk; evening, the room light is off                                                                                              |
+| All items (`#items-card`)                 | world-locked, on the wall                | List of everything on the desk, in the glasses, and **coming in Stage 2** (pop-up, summary, translation, calendar question, notification) |
+| Flashlight status (`#flashlight-card`)    | head-locked, top right of the view       | "Flashlight ON - low light detected" / "OFF", plus the keys L and F                                                                       |
+
+**Flashlight for the dark (storyboard panel 1 and improvement "built-in flashlight").**
+The scene starts in the evening with the room light off. The glasses detect the low light and
+switch their flashlight on by themselves: a spot light in the frame of the glasses, tilted 25°
+down to the reading area like a headlamp, so it lights whatever the user looks at. In this
+stage the paper hardly lights itself (`german-letter="glow: 0.03"`), so without the flashlight
+the letter is nearly invisible.
+
+- **L** toggles the room light. When the room is bright, the flashlight switches off by itself.
+- **F** toggles the flashlight by hand (the "light toggle" from the storyboard). From then on the
+  user's choice wins over the automatic mode.
+- `?dark=0` starts with the room light on.
+
+| File                                   | Change                                                                                                                                                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage-1/index.html`                   | Kitchen objects (kettle, mug, recipe, plant and their cards) replaced by the desk, folder and letter with 5 description cards. Lights got ids; `room-lights` on the scene, `glasses-flashlight` on the camera |
+| `src/stage-1.js`                       | Imports `german-letter`, `room-lights`, `glasses-flashlight`                                                                                                                                                  |
+| `src/components/room-lights.js`        | **New.** Day / evening lighting, L key, `?dark=`, emits `lighting-changed`                                                                                                                                     |
+| `src/components/glasses-flashlight.js` | **New.** Spot light in the glasses, automatic in low light, F key, updates the head-locked status card                                                                                                         |
+| `src/components/german-letter.js`      | New property `glow` (how much the paper lights itself)                                                                                                                                                         |
+
+### 5.3 Stage 2: calendar question and notification (storyboard panel 5)
+
+After the analysis, the **Summary** shows a blue box _"Add the appointment to your calendar?
+Suggested: Mon 12 Oct 2026, 09:30 · Bürgeramt (3 days before)"_ with the buttons **Yes, add it**
+and **No, thanks**. The question only appears when the letter has a deadline
+(`DOCUMENT.deadline` in `doc-assistant.js`; set it to `null` and the question disappears). It is
+asked only once, and not on the Translation tab.
+
+- **Yes** → the calendar entry is "created" (mocked), and a **head-locked notification** appears at
+  the top of the view: _"Done! It's in your calendar."_ with a calendar icon (OCT 12), the appointment,
+  and _"3 days before the deadline (15 Oct)"_. It hides itself after 5 s. The Summary keeps a green
+  line _"✓ In your calendar: …"_ as a lasting record.
+- **No** → the Summary shows _"Not added to your calendar."_
+
+Design decisions:
+
+- **The agent proposes, the user confirms.** The glasses never add an appointment on their own
+  (journey row D: "agent and user", storyboard panel 5: "the AI offers to book …; the student
+  approves"). A green "Yes" and a neutral "No" make the choice explicit.
+- **The question sits in the Summary, right under the deadline.** That is where the user has just
+  read the date. It only appears when there is a deadline, so letters without one don't ask useless questions.
+- **The notification is head-locked, everything else stays on the letter.** The confirmation is
+  about the user's calendar, not about the paper, so it follows the head. It sits at the top of the
+  view so it doesn't cover the pop-up's buttons, and it auto-dismisses because it needs no action.
+  The green line in the Summary stays as the permanent confirmation.
+- **Suggested time is 3 days before the deadline,** so Diego still has a margin if the appointment
+  falls through.
+
+| File                              | Change                                                                                                                                                                                                                                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/components/doc-assistant.js` | `DOCUMENT` data (deadline, suggested appointment), calendar texts in English and Spanish, `calendar` state (ask / added / declined), events `doc-cal-yes` / `doc-cal-no`, new schema property `toast`, the calendar box in the Summary. Canvas moved up to make room |
+| `src/components/glasses-toast.js` | **New.** Head-locked notification on a canvas (calendar icon, title, two lines), auto-hide after 5 s                                                                                                                                                                 |
+| `stage-2/index.html`              | Pop-up 0.1 m taller (0.7 m) and 0.05 m higher; new buttons `#doc-cal-yes` / `#doc-cal-no`; `#toast` inside the camera                                                                                                                                             |
+| `src/stage-2.js`                  | Imports `glasses-toast`                                                                                                                                                                                                                                              |
+
+### 5.4 Tests and screenshots
+
+`tests/smoke.spec.js`: the Stage 1 test now checks the 5 item cards and their anchors, plus the
+flashlight (on in the dark, off after L, on again after F). The Stage 2 test also covers the
+calendar question (shown on the Summary, hidden after the answer and on the Translation tab) and
+the notification. Screenshots in [docs/screenshots/](screenshots/) were refreshed:
+`stage-1-dark.png`, `stage-1-light.png`, and Stage 2 steps 1–6.

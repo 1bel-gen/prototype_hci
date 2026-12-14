@@ -9,20 +9,29 @@
 // State machine:
 //   idle --click letter--> offer --English/Spanish--> processing --(delay)--> summary <--> translation
 //   Clicking the letter again later re-opens the saved result (no second analysis).
+// Calendar (storyboard panel 5), only if the letter HAS a deadline: the Summary asks
+//   "Add an appointment before the deadline to your calendar?"  Yes -> head-locked notification
+//   "Done! It's in your calendar."  No -> not asked again.   calendar: ask -> added | declined
 //
 // Concepts: same pattern as kettle-assistant (custom events from hint-buttons, timers cleaned up
 // in remove(), the assistant reports back even if the card was closed) + a canvas for rich text.
 //
 // Use (see stage-2/index.html):
-//   <a-entity id="letter" doc-assistant="hint: #doc-hint; letter: #letter-sheet; delay: 2500">
+//   <a-entity id="letter" doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast">
 //     <a-entity id="doc-hint" hint-card="..." visible="false"> …buttons with the ids below… </a-entity>
 //   </a-entity>
 import { canvasPlane, drawWrapped, roundRectPath } from '../utils/canvas-text.js';
 
 const FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
-const BODY = { width: 0.56, height: 0.42, y: 0.01 }; // canvas area inside the card, metres
+const BODY = { width: 0.56, height: 0.43, y: 0.06 }; // canvas area inside the card, metres
 
 // ---- Mocked AI output -------------------------------------------------------------------------
+// What the "AI" found in the letter. deadline: null would mean "no deadline" -> no calendar question.
+const DOCUMENT = {
+  deadline: '2026-10-15',
+  appointment: { date: '2026-10-12', time: '09:30', icon: { month: 'OCT', day: '12' } },
+};
+
 const CONTENT = {
   en: {
     name: 'English',
@@ -58,6 +67,12 @@ const CONTENT = {
     ],
     offer1: 'German letter detected: “Anmeldung” (address registration).',
     offer2: 'Translate into which language? I’ll point out what’s important.',
+    calAsk: 'Add the appointment to your calendar?',
+    calSuggest: 'Suggested: Mon 12 Oct 2026, 09:30 · Bürgeramt (3 days before)',
+    calAdded: '✓ In your calendar: Mon 12 Oct 2026, 09:30 · Bürgeramt',
+    calDeclined: 'Not added to your calendar.',
+    toastTitle: 'Done! It’s in your calendar.',
+    toastText: 'Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)',
     working: 'Reading the letter …',
     working2: 'Translating into English · finding deadlines and documents',
   },
@@ -95,6 +110,12 @@ const CONTENT = {
     ],
     offer1: 'German letter detected: “Anmeldung” (address registration).',
     offer2: 'Translate into which language? I’ll point out what’s important.',
+    calAsk: '¿Añadir la cita a tu calendario?',
+    calSuggest: 'Propuesta: lun 12 oct 2026, 09:30 · Bürgeramt (3 días antes)',
+    calAdded: '✓ En tu calendario: lun 12 oct 2026, 09:30 · Bürgeramt',
+    calDeclined: 'No se ha añadido al calendario.',
+    toastTitle: '¡Hecho! Está en tu calendario.',
+    toastText: 'Anmeldung · Bürgeramt · lun 12 oct 2026, 09:30\n3 días antes de la fecha límite (15 oct)',
     working: 'Leyendo la carta …',
     working2: 'Traduciendo al español · buscando plazos y documentos',
   },
@@ -116,11 +137,13 @@ AFRAME.registerComponent('doc-assistant', {
     hint: { type: 'selector' }, // the hint-card that pops up
     letter: { type: 'selector' }, // the entity with german-letter (gets highlights + scan line)
     delay: { default: 2500 }, // ms the mocked "AI" needs
+    toast: { type: 'selector' }, // head-locked glasses-toast for "Done! It's in your calendar."
   },
 
   init() {
     this.state = 'idle';
     this.lang = 'en';
+    this.calendar = 'ask'; // ask | added | declined
     this.card = () => this.data.hint.components['hint-card'];
     this.btn = (id) => this.data.hint.querySelector(id).components['hint-button'];
 
@@ -139,12 +162,31 @@ AFRAME.registerComponent('doc-assistant', {
     this.onLangEs = () => this.choose('es');
     this.onSummary = () => this.setState('summary');
     this.onTranslation = () => this.setState('translation');
+    this.onCalYes = () => this.answerCalendar(true);
+    this.onCalNo = () => this.answerCalendar(false);
     this.el.addEventListener('click', this.onClick);
     this.el.addEventListener('doc-lang-en', this.onLangEn);
     this.el.addEventListener('doc-lang-es', this.onLangEs);
     this.el.addEventListener('doc-view-summary', this.onSummary);
     this.el.addEventListener('doc-view-translation', this.onTranslation);
+    this.el.addEventListener('doc-cal-yes', this.onCalYes);
+    this.el.addEventListener('doc-cal-no', this.onCalNo);
     this.setState('idle');
+  },
+
+  // The user answered the calendar question (Yes / No buttons under the Summary).
+  answerCalendar(yes) {
+    this.calendar = yes ? 'added' : 'declined';
+    if (yes) {
+      // Mocked: a real app would write to the user's calendar here.
+      const c = CONTENT[this.lang];
+      this.data.toast?.components['glasses-toast'].show(
+        c.toastTitle,
+        c.toastText,
+        DOCUMENT.appointment.icon,
+      );
+    }
+    this.setState(this.state); // redraw + hide the Yes / No buttons
   },
 
   choose(lang) {
@@ -172,6 +214,10 @@ AFRAME.registerComponent('doc-assistant', {
     this.btn('#doc-lang-es').setEnabled(state === 'offer' || state === 'idle');
     this.btn('#doc-view-summary').setEnabled(done);
     this.btn('#doc-view-translation').setEnabled(done);
+    // Calendar question: only on the Summary, only if there is a deadline, only until answered.
+    const ask = state === 'summary' && !!DOCUMENT.deadline && this.calendar === 'ask';
+    this.btn('#doc-cal-yes').setEnabled(ask);
+    this.btn('#doc-cal-no').setEnabled(ask);
     // Active tab = blue.
     this.data.hint
       .querySelector('#doc-view-summary')
@@ -304,7 +350,45 @@ AFRAME.registerComponent('doc-assistant', {
     ctx.font = `400 ${28 * s}px ${FONT}`;
     ctx.fillStyle = COLORS.green;
     y = drawWrapped(ctx, c.sketchy, x, y, maxW, 36 * s);
+    if (DOCUMENT.deadline) y = this.drawCalendar(ctx, x, y + 16 * s, maxW, s, c);
     return y;
+  },
+
+  // Calendar question (blue box; the Yes / No hint-buttons sit right below the canvas),
+  // or the answer once given.
+  drawCalendar(ctx, x, y, maxW, s, c) {
+    if (this.calendar === 'added') {
+      ctx.font = `700 ${30 * s}px ${FONT}`;
+      ctx.fillStyle = COLORS.green;
+      return drawWrapped(ctx, c.calAdded, x, y, maxW, 38 * s);
+    }
+    if (this.calendar === 'declined') {
+      ctx.font = `400 ${26 * s}px ${FONT}`;
+      ctx.fillStyle = COLORS.dim;
+      return drawWrapped(ctx, c.calDeclined, x, y, maxW, 34 * s);
+    }
+    const boxH = 96 * s;
+    ctx.fillStyle = 'rgba(77, 163, 255, 0.15)';
+    roundRectPath(ctx, x, y, maxW, boxH, 14);
+    ctx.fill();
+    ctx.strokeStyle = COLORS.blue;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // small calendar icon
+    const iy = y + 18 * s;
+    const is = 60 * s;
+    ctx.fillStyle = COLORS.text;
+    roundRectPath(ctx, x + 16, iy, is, is, 8);
+    ctx.fill();
+    ctx.fillStyle = '#e5484d';
+    ctx.fillRect(x + 16, iy + 6, is, 16 * s);
+    ctx.fillStyle = COLORS.text;
+    ctx.font = `700 ${30 * s}px ${FONT}`;
+    ctx.fillText(c.calAsk, x + 30 + is, y + 14 * s);
+    ctx.fillStyle = COLORS.dim;
+    ctx.font = `400 ${24 * s}px ${FONT}`;
+    ctx.fillText(c.calSuggest, x + 30 + is, y + 56 * s);
+    return y + boxH;
   },
 
   draw_translation(ctx, W, s) {
@@ -365,6 +449,8 @@ AFRAME.registerComponent('doc-assistant', {
     this.el.removeEventListener('doc-lang-es', this.onLangEs);
     this.el.removeEventListener('doc-view-summary', this.onSummary);
     this.el.removeEventListener('doc-view-translation', this.onTranslation);
+    this.el.removeEventListener('doc-cal-yes', this.onCalYes);
+    this.el.removeEventListener('doc-cal-no', this.onCalNo);
   },
 });
 // End of AI-generated code

@@ -3,7 +3,12 @@
 **Our prototype is Stage 2.** A German official letter lies on the table. Select it, and a pop-up
 in the glasses offers help, translates the letter (English or Spanish) and summarises it: deadline,
 documents to bring, consequences, and "anything sketchy?". The same points are highlighted on the paper.
-It follows the storyboard of task 2-2-1 (panels 2 and 3). The AI output is mocked.
+After the summary, it offers to put the appointment in your calendar and confirms with a notification.
+It follows the storyboard of task 2-2-1 (panels 2, 3 and 5). The AI output is mocked.
+
+**Stage 1** describes every item (desk, letter, folder, and what appears in Stage 2) using the
+three anchoring types. It starts in a dark room, where the glasses' flashlight switches on by
+itself (storyboard panel 1). L = room light, F = flashlight, `?dark=0` = start with the light on.
 
 - What changed, and why: [docs/CHANGES.md](docs/CHANGES.md)
 - Screenshots: [docs/screenshots/](docs/screenshots/)
