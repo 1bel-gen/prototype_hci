@@ -46,55 +46,69 @@ test('stage 1: three hint cards, head-locked one is in the camera', async ({ pag
   await shot(page, 'stage-1');
 });
 
-test('stage 2: show/dismiss, confirm, step through', async ({ page }) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the BureaucracyLens flow
+// (replaces the kettle / plant / recipe test, those objects were removed from Stage 2)
+test('stage 2: German letter -> offer -> analyse -> summary / translation', async ({ page }) => {
+  test.setTimeout(180_000); // software WebGL + 5 screenshots is slow
   const { problems, external } = await open(page, '/stage-2/?debug=1');
   const visible = (id) =>
     page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
   const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
   const interactive = (id) =>
     page.evaluate((i) => document.querySelector(i).classList.contains('interactive'), id);
-
-  // Plant: show / dismiss
-  expect(await visible('#plant-hint')).toBe(false);
-  expect(await interactive('#plant-close')).toBe(false); // hidden buttons are not hittable
-  await click('#plant');
-  expect(await visible('#plant-hint')).toBe(true);
-  expect(await interactive('#plant-close')).toBe(true);
-  await click('#plant-close');
-  expect(await visible('#plant-hint')).toBe(false);
-  expect(await interactive('#plant-close')).toBe(false);
-  // clicking a button must not re-trigger the plant: the hint stayed closed above.
-
-  // Kettle: propose -> confirm -> boiling -> ready
-  await page.evaluate(() =>
-    document.querySelector('#kettle').setAttribute('kettle-assistant', 'delay', 300),
-  );
-  await click('#kettle');
-  expect(await interactive('#kettle-start')).toBe(true);
-  await click('#kettle-start');
   const state = () =>
-    page.evaluate(() => document.querySelector('#kettle').components['kettle-assistant'].state);
-  expect(await state()).toBe('boiling');
-  await click('#kettle-close'); // closing does not cancel
-  expect(await state()).toBe('boiling');
-  await expect.poll(state).toBe('ready');
-  expect(await visible('#kettle-hint')).toBe(true); // assistant reports back
+    page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state);
+  const letter = () =>
+    page.evaluate(() => document.querySelector('#letter-sheet').getAttribute('german-letter'));
 
-  // Recipe: Next ... Done
-  await click('#recipe');
-  const label = () =>
-    page.evaluate(() => document.querySelector('#recipe-next').getAttribute('hint-button').label);
-  for (let i = 0; i < 3; i++) await click('#recipe-next');
-  expect(await label()).toBe('Done');
-  await click('#recipe-next');
-  expect(await visible('#recipe-hint')).toBe(false);
+  // The old kitchen objects are gone, the letter is there.
+  for (const id of ['#kettle', '#mug', '#recipe', '#plant'])
+    expect(await page.evaluate((i) => !!document.querySelector(i), id)).toBe(false);
+  expect(await visible('#doc-hint')).toBe(false);
+  expect(await interactive('#doc-lang-en')).toBe(false); // hidden buttons are not hittable
+  await shot(page, 'stage-2-1-letter');
 
-  await click('#plant');
-  await click('#kettle-close');
-  await shot(page, 'stage-2');
+  // Click the letter: the glasses offer help and ask for the language.
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('offer');
+  expect(await interactive('#doc-lang-en')).toBe(true);
+  expect(await interactive('#doc-view-summary')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-2-offer');
+
+  // Choose English: the mocked AI reads the page (scan line), then reports back.
+  await page.evaluate(() =>
+    document.querySelector('#letter').setAttribute('doc-assistant', 'delay', 4000),
+  );
+  await click('#doc-lang-en');
+  expect(await state()).toBe('processing');
+  expect((await letter()).scanning).toBe(true);
+  await shot(page, 'stage-2-3-processing');
+  await expect.poll(state, { timeout: 20_000 }).toBe('summary');
+  expect((await letter()).highlighted).toBe(true);
+  expect(await interactive('#doc-lang-en')).toBe(false);
+  expect(await interactive('#doc-view-translation')).toBe(true);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-4-summary');
+
+  // Switch to the full translation.
+  await click('#doc-view-translation');
+  expect(await state()).toBe('translation');
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-5-translation');
+
+  // Close, then re-open: the saved result comes back without a new analysis.
+  await click('#doc-close');
+  expect(await visible('#doc-hint')).toBe(false);
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('translation');
+
   expect(problems).toEqual([]);
   expect(external).toEqual([]);
 });
+// End of AI-generated code
 
 test('stage 2: gaze mode swaps the input device', async ({ page }) => {
   const { problems } = await open(page, '/stage-2/?input=gaze');

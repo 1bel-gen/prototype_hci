@@ -1,3 +1,20 @@
+# BureaucracyLens: smart-glasses prototype (based on the A-Frame Example App for HCI Intro)
+
+**Our prototype is Stage 2.** A German official letter lies on the table. Select it, and a pop-up
+in the glasses offers help, translates the letter (English or Spanish) and summarises it: deadline,
+documents to bring, consequences, and "anything sketchy?". The same points are highlighted on the paper.
+It follows the storyboard of task 2-2-1 (panels 2 and 3). The AI output is mocked.
+
+- What changed, and why: [docs/CHANGES.md](docs/CHANGES.md)
+- Screenshots: [docs/screenshots/](docs/screenshots/)
+- **AI declaration** (tools, AI-generated files, strategy, prompt): [AI.md](AI.md). Most of the
+  prototype code was written with Claude Code (Claude Opus 5.5, 2026-12-14). AI-generated blocks
+  are marked in the source with `AI-generated (…)` / `End of AI-generated code` comments.
+
+The original tutorial README follows.
+
+---
+
 # A-Frame Example App for HCI Intro
 
 This small A-Frame app has two scenes: one demonstrates the fundamentals of 3D positioning, and the other introduces basic interactions.
