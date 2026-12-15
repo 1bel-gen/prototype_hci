@@ -259,7 +259,8 @@ its menu already open. Nothing has to work: Stage 1 is a pure demonstration of t
   - the **letter** shows the Stage 2 pop-up, already open on the Summary with the calendar
     question, and the highlights on the paper. Note `#letter-note`: "Select it: the glasses
     translate it and show a summary with the deadline.";
-  - the **calendar notification** "Done! It's in your calendar." is always visible;
+  - the **calendar notification** "Done! It's in your calendar." is always visible (world-locked
+    left of the pop-up since iteration 6, see section 9);
   - the **light switch** is shown off, with the glasses' question "Low light detected… Yes / No"
     open above it. Note `#switch-note`: "Off: the room gets dark and the glasses offer their own light."
   - The buttons are visible but do nothing.
@@ -273,3 +274,28 @@ its menu already open. Nothing has to work: Stage 1 is a pure demonstration of t
   and that a click on the letter changes nothing. New screenshot `stage-1-demo.png`, which replaces
   `stage-1-dark/light/popup.png`. The Stage 2 letter test got a longer timeout (slow software
   rendering); its steps are unchanged. All 6 tests pass.
+
+## 9. Iteration 6 (2026-12-15): nothing head-locked in Stage 1
+
+Requested by the group: in Stage 1 nothing should be in view space (head-locked). All content must
+be world-locked or object-anchored, as in the tutorial's example scene, so the user can walk
+around (WASD / thumbstick) and look at the scene without anything stuck in front of their face.
+Stage 2 was not changed.
+
+- **`#toast`** ("Done! It's in your calendar.") was a child of the camera, so it stayed in front
+  of the view. It drew on top of everything (`depthTest = false`). It now sits **world-locked** in
+  the room at `-0.6 1.45 -1.15` (left of the letter's pop-up, above the letter note) with
+  `face-camera`, so it stays readable. The suggested start position `0.6 1.45 -1.15` (on the right)
+  covered the light question's Yes button and the switch in the screenshot, so we used the mirror
+  position on the empty left side.
+- **`glasses-toast`**: new option `onTop` (default `true` = drawn on top, as before in Stage 2).
+  Stage 1 sets `onTop: false`, so the toast keeps the normal depth test and real objects in front
+  of it hide it, like everything else in the room.
+- **Kept head-locked on purpose:** `#glasses-light`. It is a physical light on the glasses, so it
+  follows the head.
+- **Checked:** every other element is world-locked (floor, wall, desk, light switch with
+  `#light-prompt` and `#switch-note`) or object-anchored to the letter (`#doc-hint`, `#letter-note`).
+  The hands are the tracked controllers.
+- `stage-1/index.html` comments updated (they described the toast and the light question as head-locked).
+- `tests/smoke.spec.js`: the Stage 1 test checks that `#glasses-light` is the only child of the
+  camera and that the toast keeps the depth test. Screenshot `stage-1-demo.png` updated.

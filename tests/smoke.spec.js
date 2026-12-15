@@ -53,6 +53,16 @@ test('stage 1: static demo, every menu open, nothing interactive', async ({ page
   expect(await visible('#letter-note')).toBe(true);
   expect(await visible('#switch-note')).toBe(true);
   expect(await page.evaluate(() => !!document.querySelector('[camera] #glasses-light'))).toBe(true);
+  // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): nothing head-locked except the light (not adapted)
+  expect(
+    await page.evaluate(() => [...document.querySelectorAll('[camera] *')].map((e) => e.id)),
+  ).toEqual(['glasses-light']);
+  expect(
+    await page.evaluate(
+      () => document.querySelector('#toast').getObject3D('mesh').material.depthTest,
+    ),
+  ).toBe(true);
+  // End of AI-generated code
 
   // Nothing is interactive: no cursor / raycaster, clicks change nothing, the toast stays.
   expect(await page.evaluate(() => !!document.querySelector('[raycaster]'))).toBe(false);

@@ -41,6 +41,9 @@ AI-generated block starts with `AI-generated (Claude Code, Claude Opus 5.5, 2026
 | `stage-1/index.html`: static demo scene with open menus + notes (iteration 5) | rewritten                                          |
 | `src/components/doc-assistant.js`, `glasses-toast.js`, `light-switch.js`: `demo`, `title`/`text`/`duration: 0`, `off` options (iteration 5) | modified |
 | `src/stage-1.js`, `tests/smoke.spec.js`: imports, Stage 1 test (iteration 5) | modified / rewritten                              |
+| `stage-1/index.html`: `#toast` moved out of the camera, world-locked + `face-camera`, comments (iteration 6) | modified                     |
+| `src/components/glasses-toast.js`: `onTop` option (iteration 6)     | modified                                                        |
+| `tests/smoke.spec.js`: Stage 1 check "nothing head-locked except the light" (iteration 6) | modified                             |
 | `stage-2/index.html`: the `#letter` block (letter, folder, pop-up, buttons) | created; also removed the kettle, mug, recipe and plant  |
 | `src/stage-2.js`: component imports                                 | modified                                                        |
 | `tests/smoke.spec.js`: test "German letter → offer → …"             | created (replaces the kettle/plant/recipe test)                 |
@@ -112,6 +115,19 @@ member reviewed and can explain)._
 > menu open. it shouldnt work - its puerely a demonstration of features. a proof of concept almost.
 > dont make any changes to stage 2.
 
+**Iteration 6** (a structured prompt written by us, shortened here; full text in the conversation log):
+
+> Task: change ONLY Stage 1 (stage-1/index.html) so that nothing is in view space (head-locked).
+> Every piece of content must be world-locked or object-anchored, like in the tutorial's example
+> scene, so the user can walk around (WASD / thumbstick) and look at the scene without anything
+> stuck in front of their face. […] 1. Move #toast out of #head and out of #rig. Make it
+> world-locked next to the letter (start around position="0.6 1.45 -1.15") and add face-camera […]
+> 2. […] add an option to glasses-toast (e.g. a schema property `onTop`, default true) and set it
+> to false in Stage 1 […] 3. Leave #glasses-light inside #head […] 4. Check that every other
+> element in Stage 1 is world-locked or object-anchored. […] 5. Update the comments […],
+> docs/CHANGES.md, and AI.md […] Do NOT: change Stage 2 or its flow, add new features or rename
+> things, commit dist/ or test-results/ […] Don't commit — I'll review first.
+
 ### Problems the agent ran into and how they were solved
 
 | Problem                                                                                                       | Solution                                                                                                                          |
@@ -128,6 +144,7 @@ member reviewed and can explain)._
 | Iteration 3: the paper's self-light (added so it reads well in daylight) made it glow in the dark             | `darkGlow`: the self-light drops while the room is dark                                                                             |
 | Iteration 3: first screenshot: question title collided with its tag, "Yes, light on" overflowed the button    | Tag removed, labels shortened to Yes / No                                                                                          |
 | Iteration 5: Stage 1 should show the menus without Stage 2 changing                                           | Opt-in component options (`demo`, `off`, `duration: 0`) with defaults that keep Stage 2's behaviour; all Stage 2 tests still pass |
+| Iteration 6: at the suggested position `0.6 1.45 -1.15` the world-locked toast covered the light question and the switch | Mirror position `-0.6 1.45 -1.15` on the empty left side; checked in the screenshot |
 
 Note: in the headless test screenshots the MSDF titles look garbled. That is a rendering artefact of
 the software renderer (the unchanged event log looks the same) and does not happen in a normal browser.

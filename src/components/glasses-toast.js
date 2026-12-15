@@ -2,8 +2,8 @@
 //
 // glasses-toast — a short notification in the glasses ("Done! It's in your calendar.",
 // storyboard task 2-2-1, panel 5). HEAD-LOCKED: put it inside the camera so it is seen wherever
-// the user looks. It hides itself after `duration` ms (auto-dismiss: fine for a confirmation
-// that needs no action).
+// the user looks (or world-locked with onTop: false, as in Stage 1). It hides itself after
+// `duration` ms (auto-dismiss: fine for a confirmation that needs no action).
 //
 // Concepts: canvas texture (umlauts + a drawn calendar icon), a public method, a timer.
 //
@@ -23,12 +23,21 @@ AFRAME.registerComponent('glasses-toast', {
     title: { default: '' },
     text: { default: '' }, // "\n" = new line
     accent: { type: 'color', default: '#5fd38d' },
+    // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): onTop option (not adapted)
+    // true = drawn on top of everything (head-locked, in the glasses; Stage 2).
+    // false = normal depth test, so a world-locked toast is hidden behind real objects (Stage 1).
+    onTop: { default: true },
+    // End of AI-generated code
   },
 
   init() {
     this.panel = canvasPlane(this.data.width, this.data.height, { px: 2000 });
-    this.panel.mesh.material.depthTest = false; // always drawn on top: it is in the glasses
-    this.panel.mesh.renderOrder = 10;
+    // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): depth test only when onTop (not adapted)
+    if (this.data.onTop) {
+      this.panel.mesh.material.depthTest = false; // always drawn on top: it is in the glasses
+      this.panel.mesh.renderOrder = 10;
+    }
+    // End of AI-generated code
     this.el.setObject3D('mesh', this.panel.mesh);
     this.visibleNow = false;
     this.el.setAttribute('visible', false);
