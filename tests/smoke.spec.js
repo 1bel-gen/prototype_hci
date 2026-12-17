@@ -33,68 +33,180 @@ test('landing page', async ({ page }) => {
   await shot(page, 'landing');
 });
 
-test('stage 1: three hint cards, head-locked one is in the camera', async ({ page }) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 test = static feature demo
+test('stage 1: static demo, every menu open, nothing interactive', async ({ page }) => {
+  test.setTimeout(120_000);
   const { problems, external } = await open(page, '/stage-1/');
-  await expect(page.locator('[hint-card]')).toHaveCount(3);
-  expect(await page.evaluate(() => !!document.querySelector('[camera] #message-card'))).toBe(true);
-  expect(await page.evaluate(() => !!document.querySelector('#plant #plant-card'))).toBe(true);
+  const visible = (id) =>
+    page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
+  const state = () =>
+    page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state);
+
+  // Menus are open from the start.
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('summary');
   expect(
-    await page.evaluate(() => document.querySelector('#timer-card').parentElement.tagName),
-  ).toBe('A-SCENE');
+    await page.evaluate(() => document.querySelector('#letter-sheet').getAttribute('german-letter').highlighted),
+  ).toBe(true);
+  expect(await visible('#light-prompt')).toBe(true);
+  expect(await visible('#toast')).toBe(true);
+  expect(await visible('#letter-note')).toBe(true);
+  expect(await visible('#switch-note')).toBe(true);
+  expect(await page.evaluate(() => !!document.querySelector('[camera] #glasses-light'))).toBe(true);
+  // AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): nothing head-locked except the light (not adapted)
+  expect(
+    await page.evaluate(() => [...document.querySelectorAll('[camera] *')].map((e) => e.id)),
+  ).toEqual(['glasses-light']);
+  expect(
+    await page.evaluate(
+      () => document.querySelector('#toast').getObject3D('mesh').material.depthTest,
+    ),
+  ).toBe(true);
+  // End of AI-generated code
+
+  // Nothing is interactive: no cursor / raycaster, clicks change nothing, the toast stays.
+  expect(await page.evaluate(() => !!document.querySelector('[raycaster]'))).toBe(false);
+  await page.evaluate(() => document.querySelector('#letter').emit('click'));
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('summary');
+  await page.waitForTimeout(500);
+  await shot(page, 'stage-1-demo');
+
   expect(problems).toEqual([]);
   expect(external).toEqual([]);
-  await shot(page, 'stage-1');
 });
+// End of AI-generated code
 
-test('stage 2: show/dismiss, confirm, step through', async ({ page }) => {
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the BureaucracyLens flow
+// (replaces the kettle / plant / recipe test, those objects were removed from Stage 2)
+test('stage 2: German letter -> offer -> analyse -> summary + calendar / translation', async ({ page }) => {
+  test.setTimeout(480_000); // software WebGL + 5 screenshots is slow
   const { problems, external } = await open(page, '/stage-2/?debug=1');
   const visible = (id) =>
     page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
   const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
   const interactive = (id) =>
     page.evaluate((i) => document.querySelector(i).classList.contains('interactive'), id);
-
-  // Plant: show / dismiss
-  expect(await visible('#plant-hint')).toBe(false);
-  expect(await interactive('#plant-close')).toBe(false); // hidden buttons are not hittable
-  await click('#plant');
-  expect(await visible('#plant-hint')).toBe(true);
-  expect(await interactive('#plant-close')).toBe(true);
-  await click('#plant-close');
-  expect(await visible('#plant-hint')).toBe(false);
-  expect(await interactive('#plant-close')).toBe(false);
-  // clicking a button must not re-trigger the plant: the hint stayed closed above.
-
-  // Kettle: propose -> confirm -> boiling -> ready
-  await page.evaluate(() =>
-    document.querySelector('#kettle').setAttribute('kettle-assistant', 'delay', 300),
-  );
-  await click('#kettle');
-  expect(await interactive('#kettle-start')).toBe(true);
-  await click('#kettle-start');
   const state = () =>
-    page.evaluate(() => document.querySelector('#kettle').components['kettle-assistant'].state);
-  expect(await state()).toBe('boiling');
-  await click('#kettle-close'); // closing does not cancel
-  expect(await state()).toBe('boiling');
-  await expect.poll(state).toBe('ready');
-  expect(await visible('#kettle-hint')).toBe(true); // assistant reports back
+    page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].state);
+  const letter = () =>
+    page.evaluate(() => document.querySelector('#letter-sheet').getAttribute('german-letter'));
 
-  // Recipe: Next ... Done
-  await click('#recipe');
-  const label = () =>
-    page.evaluate(() => document.querySelector('#recipe-next').getAttribute('hint-button').label);
-  for (let i = 0; i < 3; i++) await click('#recipe-next');
-  expect(await label()).toBe('Done');
-  await click('#recipe-next');
-  expect(await visible('#recipe-hint')).toBe(false);
+  // The old kitchen objects are gone, the letter is there.
+  for (const id of ['#kettle', '#mug', '#recipe', '#plant'])
+    expect(await page.evaluate((i) => !!document.querySelector(i), id)).toBe(false);
+  expect(await visible('#doc-hint')).toBe(false);
+  expect(await interactive('#doc-lang-en')).toBe(false); // hidden buttons are not hittable
+  await shot(page, 'stage-2-1-letter');
 
-  await click('#plant');
-  await click('#kettle-close');
-  await shot(page, 'stage-2');
+  // Click the letter: the glasses offer help and ask for the language.
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('offer');
+  expect(await interactive('#doc-lang-en')).toBe(true);
+  expect(await interactive('#doc-view-summary')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-2-offer');
+
+  // Choose English: the mocked AI reads the page (scan line), then reports back.
+  await page.evaluate(() =>
+    document.querySelector('#letter').setAttribute('doc-assistant', 'delay', 4000),
+  );
+  await click('#doc-lang-en');
+  expect(await state()).toBe('processing');
+  expect((await letter()).scanning).toBe(true);
+  await shot(page, 'stage-2-3-processing');
+  await expect.poll(state, { timeout: 20_000 }).toBe('summary');
+  expect((await letter()).highlighted).toBe(true);
+  expect(await interactive('#doc-lang-en')).toBe(false);
+  expect(await interactive('#doc-view-translation')).toBe(true);
+  // The letter has a deadline: the Summary asks about the calendar.
+  expect(await interactive('#doc-cal-yes')).toBe(true);
+  expect(await interactive('#doc-cal-no')).toBe(true);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-4-summary');
+
+  // Yes -> head-locked notification "Done! It's in your calendar.", question is gone.
+  expect(await visible('#toast')).toBe(false);
+  expect(await page.evaluate(() => !!document.querySelector('[camera] #toast'))).toBe(true);
+  await click('#doc-cal-yes');
+  expect(await visible('#toast')).toBe(true);
+  expect(
+    await page.evaluate(() => document.querySelector('#letter').components['doc-assistant'].calendar),
+  ).toBe('added');
+  expect(await interactive('#doc-cal-yes')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-5-calendar');
+
+  // Switch to the full translation (no calendar buttons there).
+  await click('#doc-view-translation');
+  expect(await state()).toBe('translation');
+  expect(await interactive('#doc-cal-no')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-6-translation');
+
+  // Close, then re-open: the saved result comes back without a new analysis.
+  await click('#doc-close');
+  expect(await visible('#doc-hint')).toBe(false);
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+  expect(await state()).toBe('translation');
+
   expect(problems).toEqual([]);
   expect(external).toEqual([]);
 });
+// End of AI-generated code
+
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): test for the wall switch + glasses light
+test('stage 2: wall switch off -> dark room -> glasses ask -> light on', async ({ page }) => {
+  test.setTimeout(120_000);
+  const { problems, external } = await open(page, '/stage-2/');
+  const visible = (id) =>
+    page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
+  const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
+  const dark = () =>
+    page.evaluate(() => document.querySelector('a-scene').getAttribute('room-lights').dark);
+  const lamp = () =>
+    page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
+  const ambient = () =>
+    page.evaluate(() => document.querySelector('#ambient-light').getAttribute('light').intensity);
+
+  // Light on: nothing special, no question, glasses light off.
+  expect(await dark()).toBe(false);
+  expect(await visible('#light-prompt')).toBe(false);
+  expect(await lamp()).toBe(false);
+
+  // Switch off: the room gets darker and the glasses ask.
+  await click('#light-switch');
+  expect(await dark()).toBe(true);
+  expect(await ambient()).toBeLessThan(0.2);
+  expect(await visible('#light-prompt')).toBe(true);
+  expect(await lamp()).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-7-dark-question');
+
+  // Yes: the glasses' light turns on, the question goes away.
+  await click('#flashlight-yes');
+  expect(await lamp()).toBe(true);
+  expect(await visible('#light-prompt')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-8-glasses-light');
+
+  // Switch on again: back to normal, glasses light off.
+  await click('#light-switch');
+  expect(await dark()).toBe(false);
+  expect(await lamp()).toBe(false);
+
+  // Off again and "No": the question goes, the light stays off.
+  await click('#light-switch');
+  await click('#flashlight-no');
+  expect(await visible('#light-prompt')).toBe(false);
+  expect(await lamp()).toBe(false);
+
+  expect(problems).toEqual([]);
+  expect(external).toEqual([]);
+});
+// End of AI-generated code
 
 test('stage 2: gaze mode swaps the input device', async ({ page }) => {
   const { problems } = await open(page, '/stage-2/?input=gaze');

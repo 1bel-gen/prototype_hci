@@ -7,3 +7,10 @@ import './components/debug-grid.js';
 import './components/position-label.js';
 import './components/thumbstick-move.js';
 import './components/xr-buttons.js';
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): static feature demo (no interaction)
+import './components/hint-button.js';
+import './components/german-letter.js';
+import './components/doc-assistant.js';
+import './components/glasses-toast.js';
+import './components/light-switch.js';
+// End of AI-generated code

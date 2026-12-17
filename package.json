@@ -1,9 +1,9 @@
 {
-  "name": "kitchen-assistant",
+  "name": "bureaucracylens",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A-Frame teaching example for an intro HCI course: smart-glasses hint cards in a kitchen.",
+  "description": "BureaucracyLens: smart-glasses prototype (A-Frame) that translates and summarises German official letters. Based on the HCI intro A-Frame example.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

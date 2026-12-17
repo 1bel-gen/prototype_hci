@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="data:," />
-    <title>Stage 1 · Positioning</title>
+    <title>Stage 1 · BureaucracyLens features (demo)</title>
     <script type="module" src="/src/stage-1.js"></script>
   </head>
   <!-- data-debug="on": grid, axes and position labels are visible. Use ?debug=0 to hide them. -->
@@ -13,33 +13,39 @@
       UNITS: 1 unit = 1 metre. Y points UP. The user starts at 0 0 0 and looks towards -Z.
       Position is "x y z", rotation is in degrees, scale 1 = normal size.
       Everything you need for the exercises is in THIS file. Reload happens on save.
+
+      STAGE 1 IS A STATIC DEMO: every object shows its menu already open, nothing reacts to clicks
+      or keys. The working version of each feature is in Stage 2.
     -->
     <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported. -->
-    <a-scene xr-buttons background="color: #cfd8e3">
-      <!-- Lights -->
-      <a-entity light="type: ambient; intensity: 1.0; color: #fff"></a-entity>
-      <a-entity light="type: directional; intensity: 0.7" position="1 3 2"></a-entity>
+    <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): Stage 1 = static feature demo
+         (every object shows its menu, already open; nothing is interactive: no cursor, no raycaster,
+         no click or key handling). Floor, wall, counter, rig and debug helpers are the tutorial's. -->
+    <!-- xr-buttons: shows both the VR and the AR (passthrough) button where supported.
+         Evening, room light off (storyboard panel 1): fixed dim lights, the glasses' light is on. -->
+    <a-scene xr-buttons background="color: #0b1020">
+      <a-entity light="type: ambient; intensity: 0.12; color: #fff"></a-entity>
 
       <!-- CAMERA RIG. The rig stands on the floor (y = 0). The camera sits 1.6 m up = eye height
            on desktop. In VR the headset's real head pose takes over, so this height is ignored.
-           WASD moves the rig, dragging the mouse turns the camera. -->
+           WASD moves the rig, dragging the mouse turns the camera (looking around still works). -->
       <a-entity id="rig" position="0 0 0" wasd-controls thumbstick-move="hand: #left-hand">
         <a-entity id="head" camera position="0 1.6 0" look-controls>
-          <!-- HEAD-LOCKED: a child of the camera. Its position is relative to your head, so it
-               follows every head movement. z = -0.8 means 0.8 m in front of the face. -->
+          <!-- FEATURE: the glasses' light. A spot light in the frame of the glasses, tilted 25 deg
+               down to the reading area (same values as glasses-flashlight in Stage 2). Always on here. -->
           <a-entity
-            id="message-card"
-            hint-card="title: Message; text: Alex: running 10 min late; tag: head-locked; accent: #ffb347; width: 0.5; height: 0.18"
-            position="0 -0.15 -0.8"
-            position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
+            id="glasses-light"
+            position="0 0.03 0"
+            rotation="-25 0 0"
+            light="type: spot; intensity: 4; angle: 32; penumbra: 0.45; distance: 6; decay: 1.2; color: #fff4dc"
           ></a-entity>
         </a-entity>
-        <!-- Quest controllers (shown in VR). Left stick = walk. -->
+        <!-- Quest controllers (shown in VR). Left stick = walk. No laser: nothing to select here. -->
         <a-entity id="left-hand" meta-touch-controls="hand: left"></a-entity>
         <a-entity id="right-hand" meta-touch-controls="hand: right"></a-entity>
       </a-entity>
 
-      <!-- ROOM. hide-on-enter-ar: in passthrough AR on Quest 3 only the counter and objects stay,
+      <!-- ROOM. hide-on-enter-ar: in passthrough AR on Quest 3 only the desk and objects stay,
            so it feels like looking through glasses. -->
       <a-plane
         id="floor"
@@ -61,8 +67,7 @@
       <!-- Debug helpers: floor grid (1 m), counter grid (10 cm), axes X red / Y green / Z blue. -->
       <a-entity debug-grid></a-entity>
 
-      <!-- COUNTER: 2.0 m wide, 0.6 m deep, 0.9 m tall. Its centre is at y = 0.45,
-           so its top surface is at y = 0.9. -->
+      <!-- DESK (the tutorial's counter): 2.0 m wide, 0.6 m deep, 0.9 m tall. Top surface at y = 0.9. -->
       <a-box
         id="counter"
         position="0 0.45 -1.2"
@@ -72,145 +77,133 @@
         color="#b58b5a"
       ></a-box>
 
-      <!-- OBJECTS ON THE COUNTER. Each entity's origin is the point where it touches the counter
-           (y = 0.9). The shapes inside use LOCAL positions, relative to that origin. -->
+      <!-- GERMAN LETTER with its menu open. doc-assistant demo: summary = the pop-up is shown at once
+           on the Summary (key points, deadline, documents, calendar question) and the paper is
+           highlighted. Clicks are ignored; the buttons are only shown. -->
       <a-entity
-        id="kettle"
-        position="-0.6 0.9 -1.2"
-        position-label="offsetY: -0.06; offsetZ: 0.32; width: 0.36"
+        id="letter"
+        position="0 0.9 -1.1"
+        position-label="offsetY: -0.06; offsetZ: 0.3; width: 0.36"
+        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; demo: summary"
       >
-        <a-cylinder radius="0.09" height="0.2" position="0 0.1 0" color="#c9ced6"></a-cylinder>
-        <a-cone
-          radius-bottom="0.085"
-          radius-top="0.025"
-          height="0.07"
-          position="0 0.235 0"
-          color="#9aa3b0"
-        ></a-cone>
-        <a-torus
-          radius="0.05"
-          radius-tubular="0.009"
-          position="0.11 0.12 0"
-          color="#3a3f48"
-        ></a-torus>
-        <a-cylinder
-          radius="0.015"
-          height="0.09"
-          position="-0.11 0.17 0"
-          rotation="0 0 40"
-          color="#c9ced6"
-        ></a-cylinder>
-      </a-entity>
-
-      <a-entity
-        id="mug"
-        position="-0.2 0.9 -1.2"
-        position-label="offsetY: -0.06; offsetZ: 0.32; width: 0.36"
-      >
-        <a-cylinder radius="0.04" height="0.09" position="0 0.045 0" color="#d9694f"></a-cylinder>
-        <a-torus
-          radius="0.025"
-          radius-tubular="0.008"
-          position="0.046 0.05 0"
-          color="#d9694f"
-        ></a-torus>
-      </a-entity>
-
-      <a-entity
-        id="recipe"
-        position="0.25 0.9 -1.2"
-        position-label="offsetY: -0.06; offsetZ: 0.32; width: 0.36"
-      >
+        <!-- folder under the top edge, so the letter is tilted towards the user -->
         <a-box
-          width="0.04"
-          height="0.05"
-          depth="0.04"
-          position="0 0.025 -0.02"
-          color="#6b5a45"
+          id="folder"
+          width="0.2"
+          height="0.115"
+          depth="0.09"
+          position="0 0.0575 -0.115"
+          color="#2b4c7e"
         ></a-box>
-        <!-- the card leans back 15 degrees (rotation around X) -->
-        <a-box
-          width="0.22"
-          height="0.15"
-          depth="0.01"
-          position="0 0.085 0"
-          rotation="-15 0 0"
-          color="#f6f1e4"
+        <!-- the sheet (A4, 0.21 x 0.297 m), leaning 30 deg above flat. glow 0.03: real paper,
+             readable only because the glasses' light shines on it. -->
+        <a-entity
+          id="letter-sheet"
+          german-letter="glow: 0.03"
+          position="0 0.079 0"
+          rotation="-60 0 0"
+        ></a-entity>
+
+        <!-- NOTE (object-anchored, left of the letter): what this object does. -->
+        <a-entity
+          id="letter-note"
+          hint-card="title: German letter; text: Select it: the glasses translate it and show a summary with the deadline.; accent: #4da3ff; width: 0.36; height: 0.15"
+          face-camera
+          position="-0.52 0.2 0"
+        ></a-entity>
+
+        <!-- The pop-up in the glasses. Title + buttons use hint-card / hint-button (as in the
+             tutorial); the rich body (umlauts, colours) is a canvas added by doc-assistant. -->
+        <a-entity
+          id="doc-hint"
+          visible="false"
+          face-camera
+          position="0 0.6 0"
+          hint-card="title: BureaucracyLens; text: ; accent: #4da3ff; width: 0.62; height: 0.7"
         >
-          <a-box
-            width="0.16"
-            height="0.01"
-            depth="0.002"
-            position="0 0.04 0.006"
-            color="#b9b19e"
-          ></a-box>
-          <a-box
-            width="0.16"
-            height="0.01"
-            depth="0.002"
-            position="0 0.01 0.006"
-            color="#b9b19e"
-          ></a-box>
-          <a-box
-            width="0.1"
-            height="0.01"
-            depth="0.002"
-            position="-0.03 -0.02 0.006"
-            color="#b9b19e"
-          ></a-box>
-        </a-box>
+          <a-entity
+            id="doc-close"
+            hint-button="label: X; event: hint-close; width: 0.07; height: 0.07"
+            position="0.26 0.3 0.01"
+          ></a-entity>
+          <!-- step 1: choose the language -->
+          <a-entity
+            id="doc-lang-en"
+            hint-button="label: English; event: doc-lang-en; width: 0.25"
+            position="-0.14 -0.29 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-lang-es"
+            hint-button="label: Spanish; event: doc-lang-es; width: 0.25"
+            position="0.14 -0.29 0.01"
+          ></a-entity>
+          <!-- step 2: switch between the two results (same place, shown after the analysis) -->
+          <a-entity
+            id="doc-view-summary"
+            hint-button="label: Summary; event: doc-view-summary; width: 0.25"
+            position="-0.14 -0.29 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-view-translation"
+            hint-button="label: Translation; event: doc-view-translation; width: 0.25"
+            position="0.14 -0.29 0.01"
+          ></a-entity>
+          <!-- step 3 (only on the Summary, only if the letter has a deadline): the calendar question.
+               Yes = notification "Done! It's in your calendar." (#toast; world-locked in this demo) -->
+          <a-entity
+            id="doc-cal-yes"
+            hint-button="label: Yes, add it; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.14 -0.205 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-cal-no"
+            hint-button="label: No, thanks; event: doc-cal-no; width: 0.25; height: 0.065"
+            position="0.14 -0.205 0.01"
+          ></a-entity>
+        </a-entity>
       </a-entity>
 
+      <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): toast moved out of the head (not adapted) -->
+      <!-- FEATURE: calendar notification. WORLD-LOCKED left of the letter's pop-up, turns to face
+           the user (face-camera) and is shown permanently (duration: 0). onTop: false = it is hidden
+           behind real objects like everything else in the room. In Stage 2 it is head-locked,
+           appears after "Yes, add it" and hides after 5 s. Nothing in Stage 1 is head-locked
+           except the glasses' own light. -->
       <a-entity
-        id="plant"
-        position="0.7 0.9 -1.2"
-        position-label="offsetY: -0.06; offsetZ: 0.32; width: 0.36"
-      >
-        <a-cylinder radius="0.06" height="0.1" position="0 0.05" color="#b4673f"></a-cylinder>
-        <a-cone
-          radius-bottom="0.03"
-          radius-top="0"
-          height="0.22"
-          position="0 0.21 0"
-          color="#4f9d63"
-        ></a-cone>
-        <a-cone
-          radius-bottom="0.025"
-          radius-top="0"
-          height="0.18"
-          position="0.05 0.19 0"
-          rotation="0 0 -30"
-          color="#5fb374"
-        ></a-cone>
-        <a-cone
-          radius-bottom="0.025"
-          radius-top="0"
-          height="0.18"
-          position="-0.05 0.19 0"
-          rotation="0 0 30"
-          color="#5fb374"
-        ></a-cone>
-        <a-sphere radius="0.045" position="0 0.3 0" color="#6cc283"></a-sphere>
+        id="toast"
+        glasses-toast="duration: 0; onTop: false; title: Done! It’s in your calendar.; text: Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)"
+        face-camera
+        position="-0.6 1.45 -1.15"
+      ></a-entity>
+      <!-- End of AI-generated code -->
 
-        <!-- OBJECT-ANCHORED: a child of the plant. This position is LOCAL: 0.5 m above the plant's
-             origin. Move the plant and the card comes along. face-camera turns it towards you. -->
+      <!-- LIGHT SWITCH on the wall (world-locked), shown switched OFF, with its menu open:
+           the question the glasses ask when the room goes dark (world-locked here, head-locked in Stage 2). -->
+      <a-entity id="light-switch" light-switch="off: true" position="1.15 1.25 -1.585">
         <a-entity
-          id="plant-card"
-          hint-card="title: Plant; text: Water me in 2 days; tag: object-anchored; accent: #5fd38d; width: 0.5; height: 0.18"
-          face-camera
-          position="0 0.5 0"
-          position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
+          id="light-prompt"
+          position="0 0.3 0.01"
+          hint-card="title: Low light detected; text: The room is dark. Turn on the light of the glasses?; accent: #ffb347; width: 0.46; height: 0.24"
+        >
+          <a-entity
+            id="flashlight-yes"
+            hint-button="label: Yes; event: flashlight-yes; width: 0.19; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.1 -0.075 0.01"
+          ></a-entity>
+          <a-entity
+            id="flashlight-no"
+            hint-button="label: No; event: flashlight-no; width: 0.19; height: 0.065"
+            position="0.1 -0.075 0.01"
+          ></a-entity>
+        </a-entity>
+        <!-- NOTE: what this object does -->
+        <a-entity
+          id="switch-note"
+          hint-card="title: Light switch; text: Off: the room gets dark and the glasses offer their own light.; accent: #ffb347; width: 0.4; height: 0.15"
+          position="0 -0.2 0.01"
         ></a-entity>
       </a-entity>
-
-      <!-- WORLD-LOCKED: a direct child of the scene, pinned on the wall like a sticky note.
-           Its position is a WORLD position and never changes. -->
-      <a-entity
-        id="timer-card"
-        hint-card="title: Timer; text: Tea ready in 2 min; tag: world-locked; accent: #4da3ff; width: 0.5; height: 0.18"
-        position="-0.6 1.5 -1.59"
-        position-label="offsetY: -0.12; offsetZ: 0; width: 0.4"
-      ></a-entity>
     </a-scene>
+    <!-- End of AI-generated code -->
   </body>
 </html>

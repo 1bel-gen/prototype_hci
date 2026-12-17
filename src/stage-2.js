@@ -4,9 +4,15 @@ import './components/hint-card.js';
 import './components/hint-button.js';
 import './components/face-camera.js';
 import './components/hover-highlight.js';
-import './components/toggle-hint.js';
-import './components/kettle-assistant.js';
-import './components/recipe-steps.js';
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): BureaucracyLens components
+// (kettle-assistant, recipe-steps and toggle-hint are no longer used in this scene)
+import './components/german-letter.js';
+import './components/doc-assistant.js';
+import './components/glasses-toast.js';
+import './components/room-lights.js';
+import './components/glasses-flashlight.js';
+import './components/light-switch.js';
+// End of AI-generated code
 import './components/position-label.js';
 import './components/event-log.js';
 import './components/gaze-cursor.js';
