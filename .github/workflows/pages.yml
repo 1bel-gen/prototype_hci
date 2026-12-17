@@ -1,6 +1,3 @@
-# AI-generated (Claude Code, Claude Opus 5.5, 2026-12-17): GitHub Pages deploy (unchanged)
-# Builds the site (npm run build -> dist/) on every push to main and publishes it to GitHub Pages.
-# One-time setup by the repo owner: Settings -> Pages -> Source: GitHub Actions.
 name: Deploy to GitHub Pages
 
 on:
@@ -41,4 +38,3 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
-# End of AI-generated code

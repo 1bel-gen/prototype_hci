@@ -1,8 +1,3 @@
-# Heuristic evaluation: BureaucracyLens prototype
-
-> AI-generated (Claude Code, Claude Opus 5.5, 2026-12-17): first draft of this evaluation, made by
-> running the prototype and reading its code. To be reviewed and extended by the group.
-
 ## Method
 
 - **Heuristics:** Nielsen's 10 usability heuristics.
