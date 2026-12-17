@@ -66,10 +66,10 @@
           </a-entity>
           <!-- End of AI-generated code -->
           <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-14): calendar notification -->
-          <!-- HEAD-LOCKED notification ("Done! It's in your calendar."): at the top of the view,
+          <!-- HEAD-LOCKED notification ("Reminder set."): at the top of the view,
                0.75 m in front of the face, so it does not cover the pop-up's buttons.
                Hides itself after 5 s. -->
-          <a-entity id="toast" glasses-toast position="0 0.3 -0.75"></a-entity>
+          <a-entity id="toast" glasses-toast position="0 0.37 -0.75"></a-entity>
           <!-- End of AI-generated code -->
         </a-entity>
         <a-entity
@@ -126,12 +126,14 @@
       <!-- GERMAN LETTER: storyboard task 2-2-1, panels 2 + 3. Pattern "assistant proposes, user picks".
            The letter leans on a folder on the counter (its origin = where it touches the counter, y = 0.9).
            hover-highlight = hover feedback on the paper, doc-assistant = offer -> analyse -> summary/translation.
-           The pop-up (#doc-hint) is OBJECT-ANCHORED: a child of the letter, 0.6 m above it, turned to you. -->
+           The pop-up (#doc-hint) is OBJECT-ANCHORED: a child of the letter, 0.68 m above it, turned to you.
+           Iteration 7 (docs/HEURISTIC_EVALUATION.md): bigger card and text (#3), "In Spanish / In English"
+           switch next to X (#2), reminder wording (#1); flashlight: #head lets the letter ask for light (#11). -->
       <a-entity
         id="letter"
         position="0 0.9 -1.1"
         hover-highlight
-        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; delay: 2500"
+        doc-assistant="hint: #doc-hint; letter: #letter-sheet; toast: #toast; flashlight: #head; delay: 2500"
       >
         <!-- invisible hit box: the thing the ray can hit -->
         <a-box
@@ -159,47 +161,64 @@
           id="doc-hint"
           visible="false"
           face-camera
-          position="0 0.6 0"
-          hint-card="title: BureaucracyLens; text: ; accent: #4da3ff; width: 0.62; height: 0.7"
+          position="0 0.68 0"
+          hint-card="title: BureaucracyLens; text: ; accent: #4da3ff; width: 0.74; height: 0.86"
         >
           <a-entity
             id="doc-close"
             hint-button="label: X; event: hint-close; width: 0.07; height: 0.07"
-            position="0.26 0.3 0.01"
+            position="0.325 0.385 0.01"
+          ></a-entity>
+          <!-- after the analysis: switch the result's language (label = the other language) -->
+          <a-entity
+            id="doc-lang-switch"
+            hint-button="label: In Spanish; event: doc-lang-switch; width: 0.2; height: 0.06"
+            position="0.175 0.385 0.01"
           ></a-entity>
           <!-- step 1: choose the language -->
           <a-entity
             id="doc-lang-en"
-            hint-button="label: English; event: doc-lang-en; width: 0.25"
-            position="-0.14 -0.29 0.01"
+            hint-button="label: English; event: doc-lang-en; width: 0.3"
+            position="-0.18 -0.37 0.01"
           ></a-entity>
           <a-entity
             id="doc-lang-es"
-            hint-button="label: Spanish; event: doc-lang-es; width: 0.25"
-            position="0.14 -0.29 0.01"
+            hint-button="label: Spanish; event: doc-lang-es; width: 0.3"
+            position="0.18 -0.37 0.01"
           ></a-entity>
           <!-- step 2: switch between the two results (same place, shown after the analysis) -->
           <a-entity
             id="doc-view-summary"
-            hint-button="label: Summary; event: doc-view-summary; width: 0.25"
-            position="-0.14 -0.29 0.01"
+            hint-button="label: Summary; event: doc-view-summary; width: 0.3"
+            position="-0.18 -0.37 0.01"
           ></a-entity>
           <a-entity
             id="doc-view-translation"
-            hint-button="label: Translation; event: doc-view-translation; width: 0.25"
-            position="0.14 -0.29 0.01"
+            hint-button="label: Translation; event: doc-view-translation; width: 0.3"
+            position="0.18 -0.37 0.01"
           ></a-entity>
-          <!-- step 3 (only on the Summary, only if the letter has a deadline): the calendar question.
-               Yes = head-locked notification "Done! It's in your calendar." (#toast) -->
+          <!-- step 3 (only on the Summary, only if the letter has a deadline): a reminder to book the
+               appointment. Yes = head-locked notification "Reminder set." (#toast) -->
           <a-entity
             id="doc-cal-yes"
-            hint-button="label: Yes, add it; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
-            position="-0.14 -0.205 0.01"
+            hint-button="label: Yes, remind me; event: doc-cal-yes; width: 0.3; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.18 -0.285 0.01"
           ></a-entity>
           <a-entity
             id="doc-cal-no"
-            hint-button="label: No, thanks; event: doc-cal-no; width: 0.25; height: 0.065"
-            position="0.14 -0.205 0.01"
+            hint-button="label: No, thanks; event: doc-cal-no; width: 0.3; height: 0.065"
+            position="0.18 -0.285 0.01"
+          ></a-entity>
+          <!-- dark room (iteration 7, finding #11): the letter can't be read, ask for the glasses' light -->
+          <a-entity
+            id="doc-light-yes"
+            hint-button="label: Light on; event: doc-light-yes; width: 0.3; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            position="-0.18 -0.285 0.01"
+          ></a-entity>
+          <a-entity
+            id="doc-light-no"
+            hint-button="label: Not now; event: doc-light-no; width: 0.3; height: 0.065"
+            position="0.18 -0.285 0.01"
           ></a-entity>
         </a-entity>
       </a-entity>

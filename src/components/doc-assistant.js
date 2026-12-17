@@ -9,9 +9,16 @@
 // State machine:
 //   idle --click letter--> offer --English/Spanish--> processing --(delay)--> summary <--> translation
 //   Clicking the letter again later re-opens the saved result (no second analysis).
-// Calendar (storyboard panel 5), only if the letter HAS a deadline: the Summary asks
-//   "Add an appointment before the deadline to your calendar?"  Yes -> head-locked notification
-//   "Done! It's in your calendar."  No -> not asked again.   calendar: ask -> added | declined
+// Calendar (storyboard panel 5), only if the letter HAS a deadline: the Summary offers a
+//   REMINDER to book the appointment (not a booked appointment).  Yes -> head-locked notification
+//   "Reminder set."  No -> not asked again.   calendar: ask -> added | declined
+// Iteration 7 (heuristic evaluation, docs/HEURISTIC_EVALUATION.md):
+//   - the language can be switched at any time after the analysis (#doc-lang-switch, finding #2);
+//   - the body area follows the card size and the text is bigger (finding #3);
+//   - clicking / gazing at the letter while the pop-up is open does nothing; only X closes it,
+//     so reading the paper in gaze mode no longer closes the pop-up (finding #4);
+//   - in a dark room the glasses can't read the letter: the pop-up asks to turn on the glasses'
+//     light (Light on / Not now) and starts the analysis once there is light (state "dark", #11).
 //
 // Concepts: same pattern as kettle-assistant (custom events from hint-buttons, timers cleaned up
 // in remove(), the assistant reports back even if the card was closed) + a canvas for rich text.
@@ -23,7 +30,10 @@
 import { canvasPlane, drawWrapped, roundRectPath } from '../utils/canvas-text.js';
 
 const FONT = 'system-ui, "Segoe UI", Roboto, Arial, sans-serif';
-const BODY = { width: 0.56, height: 0.43, y: 0.06 }; // canvas area inside the card, metres
+// The canvas area inside the card follows the card's size (metres): below the title row, above
+// the two button rows at the bottom (calendar Yes / No, then tabs or languages).
+const BODY_TOP = 0.075; // gap from the card's top edge
+const BODY_BOTTOM = 0.19; // gap from the card's bottom edge
 
 // ---- Mocked AI output -------------------------------------------------------------------------
 // What the "AI" found in the letter. deadline: null would mean "no deadline" -> no calendar question.
@@ -67,12 +77,16 @@ const CONTENT = {
     ],
     offer1: 'German letter detected: “Anmeldung” (address registration).',
     offer2: 'Translate into which language? I’ll point out what’s important.',
-    calAsk: 'Add the appointment to your calendar?',
-    calSuggest: 'Suggested: Mon 12 Oct 2026, 09:30 · Bürgeramt (3 days before)',
-    calAdded: '✓ In your calendar: Mon 12 Oct 2026, 09:30 · Bürgeramt',
-    calDeclined: 'Not added to your calendar.',
-    toastTitle: 'Done! It’s in your calendar.',
-    toastText: 'Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)',
+    // Iteration 7 (heuristic evaluation #1): a REMINDER to book, not a booked appointment.
+    calAsk: 'Remind you to book the Bürgeramt appointment?',
+    calSuggest: 'Reminder: Mon 12 Oct 2026, 09:30 (3 days before the deadline)',
+    calAdded: '✓ Reminder set: Mon 12 Oct 2026, 09:30 · book your Bürgeramt appointment',
+    calDeclined: 'No reminder set.',
+    toastTitle: 'Reminder set.',
+    toastText: 'Book your Bürgeramt appointment · Mon 12 Oct 2026, 09:30\nDeadline: 15 Oct (not booked yet)',
+    tooDark: 'Too dark to read the letter.',
+    tooDarkAsk: 'Turn on the light of the glasses? I’ll start reading as soon as there is light.',
+    tooDark2: 'Turn on a light (glasses or room), then choose a language again.',
     working: 'Reading the letter …',
     working2: 'Translating into English · finding deadlines and documents',
   },
@@ -110,12 +124,15 @@ const CONTENT = {
     ],
     offer1: 'German letter detected: “Anmeldung” (address registration).',
     offer2: 'Translate into which language? I’ll point out what’s important.',
-    calAsk: '¿Añadir la cita a tu calendario?',
-    calSuggest: 'Propuesta: lun 12 oct 2026, 09:30 · Bürgeramt (3 días antes)',
-    calAdded: '✓ En tu calendario: lun 12 oct 2026, 09:30 · Bürgeramt',
-    calDeclined: 'No se ha añadido al calendario.',
-    toastTitle: '¡Hecho! Está en tu calendario.',
-    toastText: 'Anmeldung · Bürgeramt · lun 12 oct 2026, 09:30\n3 días antes de la fecha límite (15 oct)',
+    calAsk: '¿Te recuerdo pedir cita en el Bürgeramt?',
+    calSuggest: 'Recordatorio: lun 12 oct 2026, 09:30 (3 días antes de la fecha límite)',
+    calAdded: '✓ Recordatorio: lun 12 oct 2026, 09:30 · pide tu cita en el Bürgeramt',
+    calDeclined: 'Sin recordatorio.',
+    toastTitle: 'Recordatorio guardado.',
+    toastText: 'Pide cita en el Bürgeramt · lun 12 oct 2026, 09:30\nFecha límite: 15 oct (aún sin cita)',
+    tooDark: 'Demasiado oscuro para leer la carta.',
+    tooDarkAsk: '¿Enciendo la luz de las gafas? Empiezo a leer en cuanto haya luz.',
+    tooDark2: 'Enciende una luz (gafas o habitación) y vuelve a elegir el idioma.',
     working: 'Leyendo la carta …',
     working2: 'Traduciendo al español · buscando plazos y documentos',
   },
@@ -137,7 +154,9 @@ AFRAME.registerComponent('doc-assistant', {
     hint: { type: 'selector' }, // the hint-card that pops up
     letter: { type: 'selector' }, // the entity with german-letter (gets highlights + scan line)
     delay: { default: 2500 }, // ms the mocked "AI" needs
-    toast: { type: 'selector' }, // head-locked glasses-toast for "Done! It's in your calendar."
+    toast: { type: 'selector' }, // head-locked glasses-toast for "Reminder set."
+    flashlight: { type: 'selector' }, // optional: entity with glasses-flashlight (dark-room check)
+    px: { default: 1400 }, // canvas pixels per metre: lower = bigger text
     // Demo (Stage 1): open the pop-up at once in this state (e.g. summary) and ignore clicks
     // on the letter. Empty = normal interactive behaviour (Stage 2).
     demo: { default: '' },
@@ -148,21 +167,42 @@ AFRAME.registerComponent('doc-assistant', {
     this.lang = 'en';
     this.calendar = 'ask'; // ask | added | declined
     this.card = () => this.data.hint.components['hint-card'];
-    this.btn = (id) => this.data.hint.querySelector(id).components['hint-button'];
+    // Buttons that are not in the markup (e.g. Stage 1's demo copy) are simply skipped.
+    this.btn = (id) =>
+      this.data.hint.querySelector(id)?.components['hint-button'] ?? { setEnabled() {} };
 
     // Rich-text area inside the hint-card (the card's own text is ASCII-only).
-    this.body = canvasPlane(BODY.width, BODY.height, { px: 1800 });
-    this.body.mesh.position.set(0, BODY.y, 0.002);
+    const { width: cw, height: ch } = this.data.hint.getAttribute('hint-card');
+    const bodyH = ch - BODY_TOP - BODY_BOTTOM;
+    this.body = canvasPlane(cw - 0.06, bodyH, { px: this.data.px });
+    this.body.mesh.position.set(0, ch / 2 - BODY_TOP - bodyH / 2, 0.002);
     this.data.hint.object3D.add(this.body.mesh);
 
     this.onClick = (evt) => {
       if (evt.target.closest('[hint-card]')) return; // clicks on hint buttons are not for us
-      if (this.card().visibleNow) return this.card().hide();
+      // Open: selecting the letter again does nothing (only X closes). In gaze mode, looking at
+      // the paper to compare it with the summary would otherwise close the pop-up (finding #4).
+      if (this.card().visibleNow) return;
       if (this.state === 'idle') this.setState('offer');
       this.card().show();
     };
     this.onLangEn = () => this.choose('en');
     this.onLangEs = () => this.choose('es');
+    // Switch the language of a finished result at once (it is already read, finding #2).
+    this.onLangSwitch = () => {
+      this.lang = this.lang === 'en' ? 'es' : 'en';
+      this.setState(this.state);
+    };
+    // Light came on (glasses or room) while waiting in the dark: start the analysis.
+    this.onLightYes = () => this.data.flashlight?.components['glasses-flashlight']?.turnOn();
+    this.onLightNo = () => {
+      this.lightAsk = false;
+      this.pendingLang = null; // the user chooses again once there is light
+      this.setState('dark');
+    };
+    this.onLight = () => {
+      if (this.state === 'dark' && this.pendingLang && !this.tooDark()) this.choose(this.pendingLang);
+    };
     this.onSummary = () => this.setState('summary');
     this.onTranslation = () => this.setState('translation');
     this.onCalYes = () => this.answerCalendar(true);
@@ -170,6 +210,11 @@ AFRAME.registerComponent('doc-assistant', {
     if (!this.data.demo) this.el.addEventListener('click', this.onClick);
     this.el.addEventListener('doc-lang-en', this.onLangEn);
     this.el.addEventListener('doc-lang-es', this.onLangEs);
+    this.el.addEventListener('doc-lang-switch', this.onLangSwitch);
+    this.el.addEventListener('doc-light-yes', this.onLightYes);
+    this.el.addEventListener('doc-light-no', this.onLightNo);
+    this.el.sceneEl.addEventListener('lighting-changed', this.onLight);
+    this.el.sceneEl.addEventListener('glasses-light-changed', this.onLight);
     this.el.addEventListener('doc-view-summary', this.onSummary);
     this.el.addEventListener('doc-view-translation', this.onTranslation);
     this.el.addEventListener('doc-cal-yes', this.onCalYes);
@@ -198,7 +243,23 @@ AFRAME.registerComponent('doc-assistant', {
 
   choose(lang) {
     this.lang = lang;
+    if (this.tooDark()) {
+      // The glasses' camera can't read the page: ask for light first (finding #11).
+      this.pendingLang = lang;
+      this.lightAsk = true;
+      this.setState('dark');
+      this.el.sceneEl.emit('light-needed', { reason: 'letter' });
+      return;
+    }
+    this.pendingLang = null;
     this.setState('processing');
+  },
+
+  // Dark room and the glasses' light is off (only checked when the scene has both components).
+  tooDark() {
+    const room = this.el.sceneEl.components['room-lights'];
+    const lamp = this.data.flashlight?.components['glasses-flashlight'];
+    return !!(room && lamp && room.data.dark && !lamp.on);
   },
 
   setState(state) {
@@ -211,14 +272,23 @@ AFRAME.registerComponent('doc-assistant', {
       idle: 'BureaucracyLens',
       offer: 'BureaucracyLens',
       processing: 'Analysing...',
+      dark: 'Too dark',
       summary: 'Summary',
       translation: 'Translation',
     };
     this.data.hint.setAttribute('hint-card', { title: titles[state], text: '', tag: '' });
 
     // Which buttons exist in which state.
-    this.btn('#doc-lang-en').setEnabled(state === 'offer' || state === 'idle');
-    this.btn('#doc-lang-es').setEnabled(state === 'offer' || state === 'idle');
+    const choosing = state === 'offer' || state === 'idle' || (state === 'dark' && !this.lightAsk);
+    this.btn('#doc-light-yes').setEnabled(state === 'dark' && this.lightAsk);
+    this.btn('#doc-light-no').setEnabled(state === 'dark' && this.lightAsk);
+    this.btn('#doc-lang-en').setEnabled(choosing);
+    this.btn('#doc-lang-es').setEnabled(choosing);
+    // Language switch next to X, once there is a result. The label names the OTHER language.
+    this.btn('#doc-lang-switch').setEnabled(done);
+    this.data.hint
+      .querySelector('#doc-lang-switch')
+      ?.setAttribute('hint-button', 'label', this.lang === 'en' ? 'In Spanish' : 'In English');
     this.btn('#doc-view-summary').setEnabled(done);
     this.btn('#doc-view-translation').setEnabled(done);
     // Calendar question: only on the Summary, only if there is a deadline, only until answered.
@@ -281,6 +351,17 @@ AFRAME.registerComponent('doc-assistant', {
     ctx.fillStyle = COLORS.dim;
     y = drawWrapped(ctx, c.offer2, 30, Math.max(y, 140), W - 60, 54 * s);
     return y;
+  },
+
+  draw_dark(ctx, W, s) {
+    const c = CONTENT[this.lang];
+    let y = 40;
+    ctx.fillStyle = COLORS.orange;
+    ctx.font = `600 ${46 * s}px ${FONT}`;
+    y = drawWrapped(ctx, c.tooDark, 30, y, W - 60, 58 * s) + 24 * s;
+    ctx.fillStyle = COLORS.text;
+    ctx.font = `400 ${40 * s}px ${FONT}`;
+    return drawWrapped(ctx, this.lightAsk ? c.tooDarkAsk : c.tooDark2, 30, y, W - 60, 52 * s);
   },
 
   draw_processing(ctx, W, s) {
@@ -454,6 +535,11 @@ AFRAME.registerComponent('doc-assistant', {
     this.el.removeEventListener('click', this.onClick);
     this.el.removeEventListener('doc-lang-en', this.onLangEn);
     this.el.removeEventListener('doc-lang-es', this.onLangEs);
+    this.el.removeEventListener('doc-lang-switch', this.onLangSwitch);
+    this.el.removeEventListener('doc-light-yes', this.onLightYes);
+    this.el.removeEventListener('doc-light-no', this.onLightNo);
+    this.el.sceneEl.removeEventListener('lighting-changed', this.onLight);
+    this.el.sceneEl.removeEventListener('glasses-light-changed', this.onLight);
     this.el.removeEventListener('doc-view-summary', this.onSummary);
     this.el.removeEventListener('doc-view-translation', this.onTranslation);
     this.el.removeEventListener('doc-cal-yes', this.onCalYes);

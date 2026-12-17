@@ -299,3 +299,38 @@ Stage 2 was not changed.
 - `stage-1/index.html` comments updated (they described the toast and the light question as head-locked).
 - `tests/smoke.spec.js`: the Stage 1 test checks that `#glasses-light` is the only child of the
   camera and that the toast keeps the depth test. Screenshot `stage-1-demo.png` updated.
+
+## 10. Iteration 7 (2026-12-17): fixes from the heuristic evaluation
+
+A heuristic evaluation (Nielsen's 10 heuristics, severity 0–4) of Stage 2 is in
+[HEURISTIC_EVALUATION.md](HEURISTIC_EVALUATION.md). It found 18 problems; this iteration fixes the
+five with the highest priority. The numbers below are the finding numbers in that file.
+
+| Finding | Heuristic | Severity | Problem | Change |
+| ------- | --------- | -------- | ------- | ------ |
+| #1 | H2 Match with the real world | 3 | The calendar entry ("Anmeldung · Bürgeramt · Mon 12 Oct, 09:30") looked like a booked appointment, but the letter says Diego still has to book one | The step is now a **reminder to book**: "Remind you to book the Bürgeramt appointment?" → **Yes, remind me** / No, thanks → notification "Reminder set. … Deadline: 15 Oct (not booked yet)". Same in Spanish and in Stage 1 |
+| #2 | H3 User control and freedom | 3 | The language could not be changed after choosing it | A button next to X (**In Spanish** / **In English**, it names the other language) switches the summary and translation at once; the letter has already been read |
+| #3 | H8 Aesthetic and minimalist design | 3 | Body text too small to read comfortably | Pop-up 0.62 × 0.7 m → 0.74 × 0.86 m and the canvas at 1400 instead of 1800 px per metre: body text is **29 % bigger** (22 mm instead of 17 mm). The text area now follows the card's size (`BODY_TOP` / `BODY_BOTTOM` in `doc-assistant.js`), so Stage 1's smaller copy still fits. The pop-up sits 0.68 m above the letter (was 0.6) so it doesn't cover the paper, and the head-locked notification moved up (y 0.3 → 0.37) so it doesn't cover the pop-up's title row |
+| #4 | H5 Error prevention | 3 | In gaze mode (1.2 s dwell), looking at the paper while the pop-up was open closed it | Selecting the letter while the pop-up is open does nothing; only X closes it (all input modes, for consistency) |
+| #11 | H9 Recover from errors | 2 | The letter could be read in a pitch-dark room; the light feature and the letter feature were not connected | New state **dark**: choosing a language in a dark room with the glasses' light off shows "Too dark to read the letter. Turn on the light of the glasses? I'll start reading as soon as there is light." with **Light on** / **Not now**. Light on → the glasses' light turns on and the analysis starts by itself. Not now → "Turn on a light, then choose a language again." with the language buttons. The head-locked low-light question hides meanwhile, so the two don't overlap |
+
+### Changed files
+
+| File | Change |
+| ---- | ------ |
+| `src/components/doc-assistant.js` | Reminder texts (en / es), language switch (`doc-lang-switch`), letter clicks ignored while open, text area derived from the card size + `px` option (default 1400), `flashlight` option, state `dark` with `doc-light-yes` / `doc-light-no`, starts the analysis on `lighting-changed` / `glasses-light-changed` |
+| `src/components/glasses-flashlight.js` | Emits `glasses-light-changed`; `turnOn()`; hides its question on `light-needed` (the pop-up asks instead) |
+| `stage-2/index.html` | Bigger pop-up, new buttons `#doc-lang-switch`, `#doc-light-yes`, `#doc-light-no`, "Yes, remind me", `flashlight: #head`, notification at y 0.37 |
+| `stage-1/index.html` | Reminder wording on the button and the notification (layout unchanged) |
+| `tests/smoke.spec.js` | New test "fixes from the heuristic evaluation (#1, #2, #4, #11)"; all 7 tests pass |
+| `docs/screenshots/` | Refreshed; new `stage-2-9-too-dark.png`, `stage-2-10-reminder.png` |
+| `README.md`, `docs/HEURISTIC_EVALUATION.md` | Describe the changes; findings marked as fixed |
+
+### Still open
+
+- **#4, second part:** in gaze mode, a dwell on "Yes, remind me" while reading the box above it
+  still sets the reminder. A longer dwell or an undo (#10) would fix it.
+- With the room dark and the summary open, the head-locked low-light question (#light-prompt)
+  can still cover the right edge of the pop-up.
+- Not yet tested on a headset (text size, reach of the new buttons).
+- The other findings (#5–#10, #12–#18) are unchanged.

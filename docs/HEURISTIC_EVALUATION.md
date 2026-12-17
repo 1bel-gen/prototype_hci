@@ -58,11 +58,27 @@
 
 ## Priorities for the next iteration
 
-1. **#1** Make the calendar entry clearly a reminder to book, not a booked appointment.
-2. **#2** Let the user change the language.
-3. **#3** Make the summary and translation readable.
-4. **#4** Fix gaze input so that reading the letter doesn't close the pop-up.
-5. **#11** Connect the dark room to reading the letter.
+1. ✓ **#1** Make the calendar entry clearly a reminder to book, not a booked appointment.
+2. ✓ **#2** Let the user change the language.
+3. ✓ **#3** Make the summary and translation readable.
+4. ✓ **#4** Fix gaze input so that reading the letter doesn't close the pop-up (first part).
+5. ✓ **#11** Connect the dark room to reading the letter.
 
 Each fix should be recorded in `docs/CHANGES.md` with a reference to the finding number, as
 evidence of iteration based on this evaluation.
+
+## Iteration 7: what was fixed (2026-12-17)
+
+The five priorities (✓ above) were fixed in iteration 7. What changed, the new screenshots and
+what is still open are in [CHANGES.md, section 10](CHANGES.md#10-iteration-7-2026-12-17-fixes-from-the-heuristic-evaluation).
+In short:
+
+- **#1** The calendar step is now a reminder to book ("Remind you to book the Bürgeramt appointment?",
+  "Reminder set. … not booked yet").
+- **#2** An "In Spanish / In English" button next to X switches the result's language at once.
+- **#3** Bigger pop-up and 29 % bigger body text.
+- **#4** Selecting the letter while the pop-up is open no longer closes it. Still open: a gaze dwell
+  on "Yes, remind me" can set the reminder by accident.
+- **#11** In a dark room the pop-up asks to turn on the glasses' light and starts reading once
+  there is light.
+

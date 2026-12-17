@@ -12,6 +12,10 @@
 //   mode: auto (Stage 1) — dark -> the light switches on by itself.
 //   mode: ask  (Stage 2) — dark -> the glasses ASK first (head-locked `prompt` card with buttons that
 //               emit `flashlight-yes` / `flashlight-no`). Yes -> light on. Light back on -> lamp off.
+//               Iteration 7 (heuristic evaluation #11): when the letter's pop-up asks for light
+//               itself (scene event `light-needed`), this head-locked question hides so the two
+//               don't overlap. turnOn() lets the pop-up switch the light on.
+// Emits `glasses-light-changed` { on } on the scene whenever the lamp turns on or off.
 //
 // Use:  <a-entity camera look-controls glasses-flashlight="status: #flashlight-card"> … </a-entity>
 //       <a-entity camera look-controls glasses-flashlight="mode: ask; prompt: #light-prompt"> … </a-entity>
@@ -49,6 +53,8 @@ AFRAME.registerComponent('glasses-flashlight', {
       this.set(true);
     };
     this.onNo = () => this.promptCard()?.hide();
+    this.onNeeded = () => this.promptCard()?.hide(); // the letter's pop-up asks instead
+    this.el.sceneEl.addEventListener('light-needed', this.onNeeded);
     this.el.addEventListener('flashlight-yes', this.onYes);
     this.el.addEventListener('flashlight-no', this.onNo);
     this.onKey = (evt) => {
@@ -60,6 +66,11 @@ AFRAME.registerComponent('glasses-flashlight', {
     window.addEventListener('keydown', this.onKey);
     if (this.data.mode === 'ask') this.ask();
     else this.set(this.dark);
+  },
+
+  // Light on, from another component's question (the letter's pop-up).
+  turnOn() {
+    this.onYes();
   },
 
   promptCard() {
@@ -78,6 +89,7 @@ AFRAME.registerComponent('glasses-flashlight', {
   set(on) {
     this.on = on;
     this.lamp.setAttribute('light', 'intensity', on ? this.data.intensity : 0);
+    this.el.sceneEl.emit('glasses-light-changed', { on });
     this.render();
   },
 
@@ -104,6 +116,7 @@ AFRAME.registerComponent('glasses-flashlight', {
 
   remove() {
     this.el.sceneEl.removeEventListener('lighting-changed', this.onLighting);
+    this.el.sceneEl.removeEventListener('light-needed', this.onNeeded);
     this.el.removeEventListener('flashlight-yes', this.onYes);
     this.el.removeEventListener('flashlight-no', this.onNo);
     window.removeEventListener('keydown', this.onKey);

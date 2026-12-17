@@ -78,7 +78,7 @@
       ></a-box>
 
       <!-- GERMAN LETTER with its menu open. doc-assistant demo: summary = the pop-up is shown at once
-           on the Summary (key points, deadline, documents, calendar question) and the paper is
+           on the Summary (key points, deadline, documents, reminder question) and the paper is
            highlighted. Clicks are ignored; the buttons are only shown. -->
       <a-entity
         id="letter"
@@ -148,11 +148,11 @@
             hint-button="label: Translation; event: doc-view-translation; width: 0.25"
             position="0.14 -0.29 0.01"
           ></a-entity>
-          <!-- step 3 (only on the Summary, only if the letter has a deadline): the calendar question.
-               Yes = notification "Done! It's in your calendar." (#toast; world-locked in this demo) -->
+          <!-- step 3 (only on the Summary, only if the letter has a deadline): a reminder to book the
+               appointment (iteration 7). Yes = notification "Reminder set." (#toast; world-locked here) -->
           <a-entity
             id="doc-cal-yes"
-            hint-button="label: Yes, add it; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
+            hint-button="label: Yes, remind me; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
             position="-0.14 -0.205 0.01"
           ></a-entity>
           <a-entity
@@ -167,11 +167,11 @@
       <!-- FEATURE: calendar notification. WORLD-LOCKED left of the letter's pop-up, turns to face
            the user (face-camera) and is shown permanently (duration: 0). onTop: false = it is hidden
            behind real objects like everything else in the room. In Stage 2 it is head-locked,
-           appears after "Yes, add it" and hides after 5 s. Nothing in Stage 1 is head-locked
+           appears after "Yes, remind me" and hides after 5 s. Nothing in Stage 1 is head-locked
            except the glasses' own light. -->
       <a-entity
         id="toast"
-        glasses-toast="duration: 0; onTop: false; title: Done! It’s in your calendar.; text: Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)"
+        glasses-toast="duration: 0; onTop: false; title: Reminder set.; text: Book your Bürgeramt appointment · Mon 12 Oct 2026, 09:30\nDeadline: 15 Oct (not booked yet)"
         face-camera
         position="-0.6 1.45 -1.15"
       ></a-entity>

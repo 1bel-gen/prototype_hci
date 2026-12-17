@@ -208,6 +208,78 @@ test('stage 2: wall switch off -> dark room -> glasses ask -> light on', async (
 });
 // End of AI-generated code
 
+// AI-generated (Claude Code, Claude Opus 5.5, 2026-12-17): test for the iteration 7 fixes (heuristic evaluation)
+test('stage 2: fixes from the heuristic evaluation (#1, #2, #4, #11)', async ({ page }) => {
+  test.setTimeout(180_000);
+  const { problems, external } = await open(page, '/stage-2/');
+  const visible = (id) =>
+    page.evaluate((i) => document.querySelector(i).getAttribute('visible'), id);
+  const click = (id) => page.evaluate((i) => document.querySelector(i).emit('click'), id);
+  const interactive = (id) =>
+    page.evaluate((i) => document.querySelector(i).classList.contains('interactive'), id);
+  const da = (key) =>
+    page.evaluate((k) => document.querySelector('#letter').components['doc-assistant'][k], key);
+  const lamp = () =>
+    page.evaluate(() => document.querySelector('#head').components['glasses-flashlight'].on);
+  await page.evaluate(() =>
+    document.querySelector('#letter').setAttribute('doc-assistant', 'delay', 1500),
+  );
+
+  // #11: dark room, light off -> choosing a language asks for light inside the pop-up.
+  await click('#light-switch');
+  expect(await visible('#light-prompt')).toBe(true);
+  await click('#letter');
+  await click('#doc-lang-es');
+  expect(await da('state')).toBe('dark');
+  expect(await visible('#light-prompt')).toBe(false); // no second, overlapping question
+  expect(await interactive('#doc-light-yes')).toBe(true);
+  expect(await interactive('#doc-lang-en')).toBe(false);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-9-too-dark');
+  // "Light on" -> the glasses' light turns on and the analysis starts by itself.
+  await click('#doc-light-yes');
+  expect(await lamp()).toBe(true);
+  expect(await da('state')).toBe('processing');
+  await expect.poll(() => da('state'), { timeout: 20_000 }).toBe('summary');
+  expect(await da('lang')).toBe('es');
+
+  // #2: the language can be switched after the analysis, at once.
+  expect(await interactive('#doc-lang-switch')).toBe(true);
+  await click('#doc-lang-switch');
+  expect(await da('lang')).toBe('en');
+  expect(await da('state')).toBe('summary');
+  expect(
+    await page.evaluate(() => document.querySelector('#doc-lang-switch').getAttribute('hint-button').label),
+  ).toBe('In Spanish');
+
+  // #4: selecting the letter while the pop-up is open (e.g. gaze dwell on the paper) keeps it open.
+  await click('#letter');
+  expect(await visible('#doc-hint')).toBe(true);
+
+  // #1: the calendar step is a reminder to book, not a booked appointment.
+  await click('#doc-cal-yes');
+  expect(
+    await page.evaluate(() => document.querySelector('#toast').components['glasses-toast'].title),
+  ).toMatch(/Reminder/);
+  await page.waitForTimeout(300);
+  await shot(page, 'stage-2-10-reminder');
+
+  // "Not now" in the dark: no light, the user chooses again later.
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector('a-scene')?.hasLoaded);
+  await click('#light-switch');
+  await click('#letter');
+  await click('#doc-lang-en');
+  await click('#doc-light-no');
+  expect(await lamp()).toBe(false);
+  expect(await da('state')).toBe('dark');
+  expect(await interactive('#doc-lang-en')).toBe(true);
+
+  expect(problems).toEqual([]);
+  expect(external).toEqual([]);
+});
+// End of AI-generated code
+
 test('stage 2: gaze mode swaps the input device', async ({ page }) => {
   const { problems } = await open(page, '/stage-2/?input=gaze');
   await expect(page.locator('[gaze-cursor]')).toHaveCount(1);
