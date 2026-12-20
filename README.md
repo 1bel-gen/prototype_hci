@@ -37,8 +37,8 @@ Vite provides a development server with HTTPS for WebXR.
 Clone the repository:
 
 ```bash
-git clone https://github.com/HCI-TUB/hci-intro-a-frame.git
-cd hci-intro-a-frame
+git clone https://github.com/1bel-gen/prototype_hci.git
+cd prototype_hci
 ```
 
 Alternatively, clone it with your preferred Git GUI. From a terminal in the repository folder, run:
