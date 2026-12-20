@@ -39,13 +39,6 @@
             rotation="-25 0 0"
             light="type: spot; intensity: 4; angle: 32; penumbra: 0.45; distance: 6; decay: 1.2; color: #fff4dc"
           ></a-entity>
-          <!-- FEATURE: calendar notification. HEAD-LOCKED, top of the view, shown permanently
-               (duration: 0). In Stage 2 it appears after "Yes, add it" and hides after 5 s. -->
-          <a-entity
-            id="toast"
-            glasses-toast="duration: 0; title: Done! It’s in your calendar.; text: Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)"
-            position="0 0.3 -0.75"
-          ></a-entity>
         </a-entity>
         <!-- Quest controllers (shown in VR). Left stick = walk. No laser: nothing to select here. -->
         <a-entity id="left-hand" meta-touch-controls="hand: left"></a-entity>
@@ -156,7 +149,7 @@
             position="0.14 -0.29 0.01"
           ></a-entity>
           <!-- step 3 (only on the Summary, only if the letter has a deadline): the calendar question.
-               Yes = head-locked notification "Done! It's in your calendar." (#toast) -->
+               Yes = notification "Done! It's in your calendar." (#toast; world-locked in this demo) -->
           <a-entity
             id="doc-cal-yes"
             hint-button="label: Yes, add it; event: doc-cal-yes; width: 0.25; height: 0.065; color: #2e7d4f; hoverColor: #3fa868"
@@ -170,8 +163,22 @@
         </a-entity>
       </a-entity>
 
+      <!-- AI-generated (Claude Code, Claude Opus 5.5, 2026-12-15): toast moved out of the head (not adapted) -->
+      <!-- FEATURE: calendar notification. WORLD-LOCKED left of the letter's pop-up, turns to face
+           the user (face-camera) and is shown permanently (duration: 0). onTop: false = it is hidden
+           behind real objects like everything else in the room. In Stage 2 it is head-locked,
+           appears after "Yes, add it" and hides after 5 s. Nothing in Stage 1 is head-locked
+           except the glasses' own light. -->
+      <a-entity
+        id="toast"
+        glasses-toast="duration: 0; onTop: false; title: Done! It’s in your calendar.; text: Anmeldung · Bürgeramt · Mon 12 Oct 2026, 09:30\n3 days before the deadline (15 Oct)"
+        face-camera
+        position="-0.6 1.45 -1.15"
+      ></a-entity>
+      <!-- End of AI-generated code -->
+
       <!-- LIGHT SWITCH on the wall (world-locked), shown switched OFF, with its menu open:
-           the question the glasses ask when the room goes dark (head-locked in Stage 2). -->
+           the question the glasses ask when the room goes dark (world-locked here, head-locked in Stage 2). -->
       <a-entity id="light-switch" light-switch="off: true" position="1.15 1.25 -1.585">
         <a-entity
           id="light-prompt"
